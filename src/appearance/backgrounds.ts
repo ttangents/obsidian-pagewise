@@ -14,6 +14,11 @@ export const PATTERN_ATTRIBUTE = "data-pagewise-pattern";
 export interface Background {
   id: string;
   label: string;
+  /**
+   * Every id that picks this pattern, its own id first. Home Cards' version 2
+   * lends a light and dark pair of pictures as one entry that answers to both.
+   */
+  ids: string[];
   /** The tile for light themes and for dark themes, each an image URL. */
   tiles: { light: string; dark: string };
   /** Pagewise's veil for each theme: the share of canvas colour laid over the tile, from 0 to 1. */
@@ -37,6 +42,8 @@ export function pagewiseVeil(homeCardsVeil: number): number {
 const MAX_ID = 200;
 const MAX_LABEL = 120;
 const MAX_BACKGROUNDS = 200;
+/** A pair needs two ids; a few more leave room for Home Cards to grow. */
+const MAX_IDS = 8;
 /**
  * Image URLs Pagewise will put into a stylesheet value: inline images, and files
  * Obsidian serves from the vault or a plugin folder (`app://`). Quotes, backslashes,
@@ -76,9 +83,15 @@ function readBackground(entry: unknown): Background | null {
   const veilLight = share(veil.light);
   const veilDark = share(veil.dark);
   if (!id || !label || !light || !dark || veilLight === null || veilDark === null) return null;
+  const ids = [id];
+  for (const other of Array.isArray(raw.ids) ? raw.ids.slice(0, MAX_IDS) : []) {
+    const valid = text(other, MAX_ID);
+    if (valid && valid !== PLAIN && !ids.includes(valid)) ids.push(valid);
+  }
   return {
     id,
     label,
+    ids,
     tiles: { light, dark },
     veil: { light: pagewiseVeil(veilLight), dark: pagewiseVeil(veilDark) },
   };

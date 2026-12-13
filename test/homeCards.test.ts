@@ -122,3 +122,50 @@ test("a throwing Home Cards costs only the patterns", () => {
   assert.deepEqual(consumer.backgrounds.list(), []);
   assert.equal(warnings.length, 1);
 });
+
+/** Version 2 as Home Cards 1.44.0 sends it: a light and dark pair as one entry that answers to both ids. */
+const pairV2 = {
+  id: "custom-l",
+  label: "Scallop",
+  light: "app://local/custom-l.webp",
+  dark: "app://local/custom-d.webp",
+  veil: { light: 0.8, dark: 0.6 },
+  ids: ["custom-l", "custom-d"],
+};
+const pairV1 = [
+  { id: "custom-l", label: "Scallop", light: pairV2.light, dark: pairV2.light, veil: { light: 0.8, dark: 0.8 } },
+  { id: "custom-d", label: "Scallop", light: pairV2.dark, dark: pairV2.dark, veil: { light: 0.6, dark: 0.6 } },
+];
+
+test("Pagewise takes version 2 when Home Cards sends it, and version 1 from an older Home Cards", () => {
+  const v1 = Object.freeze({ version: 1 as const, backgrounds: () => pairV1 });
+  const v2 = Object.freeze({ version: 2 as const, backgrounds: () => [pairV2] });
+  const bus = new FakeBus();
+  const consumer = pagewise(bus);
+  bus.trigger(HOME_CARDS_EVENTS.ready, v1, v2);
+  assert.equal(consumer.backgrounds.status, "available");
+  assert.deepEqual(consumer.backgrounds.list().map((b) => [b.id, b.tiles.light, b.tiles.dark]), [["custom-l", pairV2.light, pairV2.dark]]);
+  const after = consumer.changes();
+  bus.trigger(HOME_CARDS_EVENTS.ready, v1, v2);
+  assert.equal(consumer.changes(), after, "the same version 2 again changes nothing");
+
+  const older = new FakeBus();
+  const fallback = pagewise(older);
+  older.trigger(HOME_CARDS_EVENTS.ready, v1);
+  assert.equal(fallback.backgrounds.status, "available");
+  assert.deepEqual(fallback.backgrounds.list().map((b) => b.id), ["custom-l", "custom-d"]);
+
+  const broken = new FakeBus();
+  const tolerant = pagewise(broken);
+  broken.trigger(HOME_CARDS_EVENTS.ready, v1, { version: 2 });
+  assert.deepEqual(tolerant.backgrounds.list().map((b) => b.id), ["custom-l", "custom-d"], "an unusable version 2 falls back to version 1");
+});
+
+test("a stored dark picture's id finds its pair under version 2", () => {
+  const bus = new FakeBus();
+  const consumer = pagewise(bus);
+  bus.trigger(HOME_CARDS_EVENTS.ready, { version: 1, backgrounds: () => pairV1 }, { version: 2, backgrounds: () => [pairV2] });
+  assert.equal(consumer.backgrounds.find("custom-d")?.id, "custom-l");
+  assert.equal(consumer.backgrounds.find("custom-l")?.id, "custom-l");
+  assert.equal(consumer.backgrounds.find("custom-gone"), null);
+});

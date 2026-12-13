@@ -17,7 +17,7 @@ export const HOME_CARDS_EVENTS = {
   changed: "home-cards:changed",
 } as const;
 
-/** One background as Home Cards' API version 1 describes it. */
+/** One background as Home Cards' API describes it. */
 export interface HomeCardsBackground {
   id: string;
   label: string;
@@ -26,11 +26,17 @@ export interface HomeCardsBackground {
   dark: string;
   /** Home Cards' own veil for each theme, from 0 to 1. */
   veil: { light: number; dark: number };
+  /** Version 2 only: every id that picks this background, its own id first. */
+  ids?: string[];
 }
 
-/** The part of Home Cards' API version 1 Pagewise uses. */
+/**
+ * The part of Home Cards' API Pagewise uses. Version 2 lends a light and dark
+ * pair of pictures as one background; version 1, from Home Cards before
+ * 1.44.0, lends each picture on its own.
+ */
 export interface HomeCardsApi {
-  readonly version: 1;
+  readonly version: 1 | 2;
   /** The backgrounds Home Cards offers, in its picker's order. */
   backgrounds(): HomeCardsBackground[];
 }
@@ -63,7 +69,8 @@ export class HomeCardsBackgrounds {
   /** Listens for Home Cards. The caller registers each reference with registerEvent, then calls request(). */
   listen(): EventRef[] {
     return [
-      this.bus.on(HOME_CARDS_EVENTS.ready, (v1: unknown) => this.connect(v1)),
+      // Home Cards passes version 1, then version 2 from 1.44.0 on; Pagewise takes the newest it can use.
+      this.bus.on(HOME_CARDS_EVENTS.ready, (v1: unknown, v2: unknown) => this.connect(isHomeCardsApi(v2, 2) ? v2 : v1)),
       this.bus.on(HOME_CARDS_EVENTS.unload, () => this.disconnect()),
       this.bus.on(HOME_CARDS_EVENTS.changed, () => {
         if (this.api) this.reload();
@@ -85,9 +92,12 @@ export class HomeCardsBackgrounds {
     return this.current;
   }
 
-  /** The background with this id, or null when Home Cards does not offer it now. */
+  /**
+   * The background with this id, or null when Home Cards does not offer it now.
+   * An id that only picks a background, such as the dark picture of a pair, finds it too.
+   */
   find(id: string): Background | null {
-    return this.current.find((background) => background.id === id) ?? null;
+    return this.current.find((background) => background.id === id) ?? this.current.find((background) => background.ids.includes(id)) ?? null;
   }
 
   /** Forgets Home Cards without announcing a change: Pagewise is unloading. */
@@ -99,7 +109,7 @@ export class HomeCardsBackgrounds {
 
   private connect(announced: unknown): void {
     if (announced !== null && announced === this.api) return;
-    if (!isHomeCardsApi(announced)) {
+    if (!isHomeCardsApi(announced, 1) && !isHomeCardsApi(announced, 2)) {
       this.api = null;
       this.current = [];
       this.state = "incompatible";
@@ -140,8 +150,8 @@ export class HomeCardsBackgrounds {
   }
 }
 
-function isHomeCardsApi(value: unknown): value is HomeCardsApi {
+function isHomeCardsApi(value: unknown, version: 1 | 2): value is HomeCardsApi {
   if (typeof value !== "object" || value === null) return false;
   const api = value as Record<string, unknown>;
-  return api.version === 1 && typeof api.backgrounds === "function";
+  return api.version === version && typeof api.backgrounds === "function";
 }

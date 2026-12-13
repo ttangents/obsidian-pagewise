@@ -54,3 +54,15 @@ test("the stylesheet carries no images, names no pattern, and stays within its b
   const size = statSync("styles.css").size;
   assert.ok(size <= STYLESHEET_BUDGET_BYTES, `styles.css is ${size} bytes; the budget is ${STYLESHEET_BUDGET_BYTES}`);
 });
+
+test("version 2's ids are read, the entry's own id first; bad ids cost only themselves", () => {
+  const [pair, lone, odd] = readBackgrounds([
+    entry({ id: "custom-l", label: "Scallop", ids: ["custom-l", "custom-d"] }),
+    entry({ id: "custom-x", label: "Lone" }),
+    entry({ id: "custom-o", label: "Odd", ids: ["custom-p", 7, "", PLAIN, "custom-p", "x".repeat(201)] }),
+  ]);
+  assert.deepEqual(pair.ids, ["custom-l", "custom-d"]);
+  assert.deepEqual(lone.ids, ["custom-x"], "a version 1 entry answers to its own id");
+  assert.deepEqual(odd.ids, ["custom-o", "custom-p"], "own id first, then each valid id once");
+  assert.deepEqual(readBackgrounds([entry({ ids: "custom-d" })])[0]?.ids, ["leaves"], "ids that are not a list are ignored");
+});

@@ -23,14 +23,17 @@ export function showPattern(el: HTMLElement, background: Background | null): voi
     Object.values(PATTERN_PROPERTIES).forEach((name) => el.style.removeProperty(name));
     return;
   }
-  // Tiles can be long strings; a repeat call for the same pattern changes nothing.
-  const tileLight = `url("${background.tiles.light}")`;
-  if (el.getAttribute(PATTERN_ATTRIBUTE) === background.id && el.style.getPropertyValue(PATTERN_PROPERTIES.tileLight) === tileLight) return;
+  // Tiles can be long strings; a repeat call that would set the same values changes nothing.
+  const values: [string, string][] = [
+    [PATTERN_PROPERTIES.tileLight, `url("${background.tiles.light}")`],
+    [PATTERN_PROPERTIES.tileDark, `url("${background.tiles.dark}")`],
+    [PATTERN_PROPERTIES.veilLight, percent(background.veil.light)],
+    [PATTERN_PROPERTIES.veilDark, percent(background.veil.dark)],
+  ];
+  const same = values.every(([name, value]) => el.style.getPropertyValue(name) === value);
+  if (el.getAttribute(PATTERN_ATTRIBUTE) === background.id && same) return;
   el.setAttribute(PATTERN_ATTRIBUTE, background.id);
-  el.style.setProperty(PATTERN_PROPERTIES.tileLight, tileLight);
-  el.style.setProperty(PATTERN_PROPERTIES.tileDark, `url("${background.tiles.dark}")`);
-  el.style.setProperty(PATTERN_PROPERTIES.veilLight, percent(background.veil.light));
-  el.style.setProperty(PATTERN_PROPERTIES.veilDark, percent(background.veil.dark));
+  values.forEach(([name, value]) => el.style.setProperty(name, value));
 }
 
 /** A share from 0 to 1 as a CSS percentage with one decimal. */

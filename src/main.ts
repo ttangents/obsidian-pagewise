@@ -61,7 +61,8 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
     this.toolbar = new NoteToolbar(this.app, {
       toggleProperties: (view) => this.propertiesSidebar.toggle(view.file),
       propertiesShown: (view) => this.propertiesSidebar.isShownFor(view.file),
-      background: () => this.settings.background,
+      // A stored id that only picks a pattern, such as a pair's dark picture, shows as that pattern's own.
+      background: () => this.homeCards.find(this.settings.background)?.id ?? this.settings.background,
       setBackground: (id) => void this.updateSettings({ background: id }),
       backgrounds: () => ({ status: this.homeCards.status, backgrounds: this.homeCards.list() }),
       commandName: (id) => this.commandName(id),

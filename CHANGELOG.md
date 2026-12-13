@@ -2,6 +2,18 @@
 
 What's new in each release of Pagewise. The newest release comes first.
 
+## 0.41.0
+
+Background pictures that change with your theme.
+
+### Improved
+
+- In Home Cards 1.44.0 and later, you can pair a background picture for light mode with one for dark mode. The Background palette offers the pair once, and the page shows the light picture in a light theme and the dark one in a dark theme. With an older Home Cards, the palette lists each picture on its own, as before.
+
+### Fixed
+
+- A page now repaints when only the dark picture or the fade of its background changes. It used to keep the old picture until you chose another background.
+
 ## 0.40.0
 
 A tidier document toolbar that behaves well as a pane narrows.
