@@ -206,3 +206,14 @@ test("the palette marks, and the page paints, the pair a stored dark id belongs 
   bus.trigger(HOME_CARDS_EVENTS.changed);
   assert.equal(consumer.changes(), after + 1, "a change from Home Cards reaches the canvas and the bars");
 });
+
+test("a re-announced version 2 without version 1 drops the old fallback", () => {
+  const bus = new FakeBus();
+  const consumer = pagewise(bus);
+  const failing = { version: 2 as const, backgrounds: () => { throw new Error("boom"); } };
+  bus.trigger(HOME_CARDS_EVENTS.ready, { version: 1, backgrounds: () => pairV1 }, failing);
+  assert.equal(consumer.backgrounds.list().length, 2, "version 1 stands in at first");
+  bus.trigger(HOME_CARDS_EVENTS.ready, null, failing);
+  bus.trigger(HOME_CARDS_EVENTS.changed);
+  assert.deepEqual(consumer.backgrounds.list(), [], "the withdrawn version 1 is not read again");
+});

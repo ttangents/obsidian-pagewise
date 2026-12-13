@@ -119,7 +119,8 @@ export class HomeCardsBackgrounds {
   private connect(v1: unknown, v2: unknown): void {
     const first = isHomeCardsApi(v1, 1) ? v1 : null;
     const announced = isHomeCardsApi(v2, 2) ? v2 : first;
-    if (announced !== null && announced === this.api) return;
+    const fallback = announced === first ? null : first;
+    if (announced !== null && announced === this.api && fallback === this.fallback) return;
     if (!announced) {
       this.api = null;
       this.fallback = null;
@@ -133,7 +134,7 @@ export class HomeCardsBackgrounds {
       return;
     }
     this.api = announced;
-    this.fallback = announced === first ? null : first;
+    this.fallback = fallback;
     this.state = "available";
     this.reload();
   }
