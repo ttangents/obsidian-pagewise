@@ -100,14 +100,20 @@ test("the same API announced again changes nothing; a change event re-reads the 
   assert.deepEqual(consumer.backgrounds.list().map((b) => b.id), ["leaves", "my-photo"]);
 });
 
-test("an unknown version is present but incompatible, reported once", () => {
+test("an unknown version, or a version in the wrong slot, is present but incompatible, reported once", () => {
   const bus = new FakeBus();
   const warnings: string[] = [];
   const consumer = pagewise(bus, warnings);
-  bus.trigger(HOME_CARDS_EVENTS.ready, { version: 2, backgrounds: () => [] });
-  bus.trigger(HOME_CARDS_EVENTS.ready, null);
-  assert.equal(consumer.backgrounds.status, "incompatible");
-  assert.deepEqual(consumer.backgrounds.list(), []);
+  for (const [why, args] of [
+    ["version 3 alone", [{ version: 3, backgrounds: () => [] }]],
+    ["version 2 in the first slot", [{ version: 2, backgrounds: () => [leaves] }]],
+    ["version 1 in the second slot", [null, { version: 1, backgrounds: () => [leaves] }]],
+    ["nothing", [null]],
+  ] as [string, unknown[]][]) {
+    bus.trigger(HOME_CARDS_EVENTS.ready, ...args);
+    assert.equal(consumer.backgrounds.status, "incompatible", why);
+    assert.deepEqual(consumer.backgrounds.list(), [], why);
+  }
   assert.equal(warnings.length, 1);
 });
 
@@ -168,4 +174,35 @@ test("a stored dark picture's id finds its pair under version 2", () => {
   assert.equal(consumer.backgrounds.find("custom-d")?.id, "custom-l");
   assert.equal(consumer.backgrounds.find("custom-l")?.id, "custom-l");
   assert.equal(consumer.backgrounds.find("custom-gone"), null);
+});
+
+test("a version 2 list that fails falls back to version 1, and a valid empty one does not", () => {
+  const v1 = { version: 1 as const, backgrounds: () => pairV1 };
+  for (const [why, backgrounds] of [
+    ["throws", () => { throw new Error("boom"); }],
+    ["returns no list", () => ({ length: 1 })],
+  ] as [string, () => unknown][]) {
+    const bus = new FakeBus();
+    const consumer = pagewise(bus);
+    bus.trigger(HOME_CARDS_EVENTS.ready, v1, { version: 2, backgrounds });
+    assert.equal(consumer.backgrounds.status, "available", why);
+    assert.deepEqual(consumer.backgrounds.list().map((b) => b.id), ["custom-l", "custom-d"], why);
+  }
+  const bus = new FakeBus();
+  const consumer = pagewise(bus);
+  bus.trigger(HOME_CARDS_EVENTS.ready, v1, { version: 2, backgrounds: () => [] });
+  assert.deepEqual(consumer.backgrounds.list(), [], "an empty version 2 list is Home Cards' answer");
+});
+
+test("the palette marks, and the page paints, the pair a stored dark id belongs to", () => {
+  const bus = new FakeBus();
+  const consumer = pagewise(bus);
+  bus.trigger(HOME_CARDS_EVENTS.ready, { version: 1, backgrounds: () => pairV1 }, { version: 2, backgrounds: () => [pairV2] });
+  const { backgrounds } = consumer;
+  assert.equal(backgrounds.selected("custom-d"), "custom-l", "the palette marks the pair's swatch");
+  assert.equal(backgrounds.find("custom-d")?.tiles.dark, pairV2.dark, "the page paints the pair, dark picture included");
+  assert.equal(backgrounds.selected("custom-gone"), "custom-gone", "an unknown choice is left as stored");
+  const after = consumer.changes();
+  bus.trigger(HOME_CARDS_EVENTS.changed);
+  assert.equal(consumer.changes(), after + 1, "a change from Home Cards reaches the canvas and the bars");
 });

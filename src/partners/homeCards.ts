@@ -55,6 +55,8 @@ type Warn = (message: string, detail?: unknown) => void;
 /** Holds the backgrounds Home Cards currently lends, and says when they change. */
 export class HomeCardsBackgrounds {
   private api: HomeCardsApi | null = null;
+  /** Version 1, kept when version 2 is in use, for the case where version 2 cannot list. */
+  private fallback: HomeCardsApi | null = null;
   private current: Background[] = [];
   private state: PartnerStatus = "absent";
   private warnedVersion = false;
@@ -69,8 +71,8 @@ export class HomeCardsBackgrounds {
   /** Listens for Home Cards. The caller registers each reference with registerEvent, then calls request(). */
   listen(): EventRef[] {
     return [
-      // Home Cards passes version 1, then version 2 from 1.44.0 on; Pagewise takes the newest it can use.
-      this.bus.on(HOME_CARDS_EVENTS.ready, (v1: unknown, v2: unknown) => this.connect(isHomeCardsApi(v2, 2) ? v2 : v1)),
+      // Home Cards passes version 1, then version 2 from 1.44.0 on, each in its own slot.
+      this.bus.on(HOME_CARDS_EVENTS.ready, (v1: unknown, v2: unknown) => this.connect(v1, v2)),
       this.bus.on(HOME_CARDS_EVENTS.unload, () => this.disconnect()),
       this.bus.on(HOME_CARDS_EVENTS.changed, () => {
         if (this.api) this.reload();
@@ -100,17 +102,27 @@ export class HomeCardsBackgrounds {
     return this.current.find((background) => background.id === id) ?? this.current.find((background) => background.ids.includes(id)) ?? null;
   }
 
+  /** The id the palette marks for a stored choice: the background it picks, or the choice itself when none does. */
+  selected(stored: string): string {
+    return this.find(stored)?.id ?? stored;
+  }
+
   /** Forgets Home Cards without announcing a change: Pagewise is unloading. */
   dispose(): void {
     this.api = null;
+    this.fallback = null;
     this.current = [];
     this.state = "absent";
   }
 
-  private connect(announced: unknown): void {
+  /** Takes version 2 from the second slot when it is usable, otherwise version 1 from the first. */
+  private connect(v1: unknown, v2: unknown): void {
+    const first = isHomeCardsApi(v1, 1) ? v1 : null;
+    const announced = isHomeCardsApi(v2, 2) ? v2 : first;
     if (announced !== null && announced === this.api) return;
-    if (!isHomeCardsApi(announced, 1) && !isHomeCardsApi(announced, 2)) {
+    if (!announced) {
       this.api = null;
+      this.fallback = null;
       this.current = [];
       this.state = "incompatible";
       if (!this.warnedVersion) {
@@ -121,6 +133,7 @@ export class HomeCardsBackgrounds {
       return;
     }
     this.api = announced;
+    this.fallback = announced === first ? null : first;
     this.state = "available";
     this.reload();
   }
@@ -128,25 +141,36 @@ export class HomeCardsBackgrounds {
   private disconnect(): void {
     if (this.state === "absent") return;
     this.api = null;
+    this.fallback = null;
     this.current = [];
     this.state = "absent";
     this.onChange();
   }
 
   private reload(): void {
-    const api = this.api;
-    if (!api) return;
-    let raw: unknown = [];
-    try {
-      raw = api.backgrounds();
-    } catch (error) {
-      if (!this.warnedCall) {
-        this.warnedCall = true;
-        this.warn("Pagewise: Home Cards could not list its backgrounds; Pagewise carried on without them.", error);
-      }
-    }
-    this.current = readBackgrounds(raw);
+    if (!this.api) return;
+    let raw = this.listFrom(this.api);
+    if (raw === null && this.fallback) raw = this.listFrom(this.fallback);
+    this.current = readBackgrounds(raw ?? []);
     this.onChange();
+  }
+
+  /** The API's list, or null when it throws or returns something other than a list. */
+  private listFrom(api: HomeCardsApi): unknown[] | null {
+    try {
+      const raw: unknown = api.backgrounds();
+      if (Array.isArray(raw)) return raw as unknown[];
+      this.warnCall("not a list");
+    } catch (error) {
+      this.warnCall(error);
+    }
+    return null;
+  }
+
+  private warnCall(detail: unknown): void {
+    if (this.warnedCall) return;
+    this.warnedCall = true;
+    this.warn("Pagewise: Home Cards could not list its backgrounds; Pagewise carried on without them.", detail);
   }
 }
 
