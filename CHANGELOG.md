@@ -13,6 +13,7 @@ Background pictures that change with your theme.
 ### Fixed
 
 - A page now repaints when only the dark picture or the fade of its background changes. It used to keep the old picture until you chose another background.
+- Long background names in the Background palette no longer run into each other. A long name ends with "…", and pointing at the swatch shows it in full.
 
 ## 0.40.0
 

@@ -1,3 +1,4 @@
+import { setTooltip } from "obsidian";
 import { PLAIN, type Background } from "../appearance/backgrounds";
 import { showPattern } from "../appearance/patternStyle";
 import type { PartnerStatus } from "../partners/homeCards";
@@ -70,6 +71,7 @@ export class BackgroundPalette {
         const face = button.createDiv({ cls: "pagewise-swatch" });
         showPattern(face, background);
         button.createDiv({ cls: "pagewise-swatch-label", text: label });
+        setTooltip(button, label);
         button.addEventListener("click", () => this.pick(id));
         return { id, button };
       });

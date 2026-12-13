@@ -103,6 +103,7 @@
   box-shadow: none;
   border-radius: var(--radius-s);
   cursor: var(--cursor);
+  min-width: 0;
 }
 
 .pagewise-swatch {
@@ -131,7 +132,12 @@
   box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
 }
 
+/* A long name stops at the swatch's edge; the tooltip shows it whole. */
 .pagewise-swatch-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--font-ui-smaller);
   color: var(--text-muted);
 }
