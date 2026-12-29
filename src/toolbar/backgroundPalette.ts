@@ -3,23 +3,12 @@ import { PLAIN, type Background } from "../appearance/backgrounds";
 import { showPattern } from "../appearance/patternStyle";
 import type { PartnerStatus } from "../partners/homeCards";
 
-/** What the palette reads and writes: the one background setting, and what Home Cards offers. */
 export interface BackgroundChoice {
   current(): string;
   choose(id: string): void;
-  /** The patterns Home Cards lends, and whether it is connected (D29). */
   offered(): { status: PartnerStatus; backgrounds: readonly Background[] };
 }
 
-/**
- * The background palette: a panel of swatches under the toolbar's Background
- * button, after Home Cards' picker. A pick applies at once and the panel stays open,
- * so patterns can be compared. The swatches form one radio group: Tab enters and
- * leaves it, and the arrow keys move through it, choosing as they go.
- *
- * Each swatch paints with the same custom properties the canvas uses, so a preview
- * matches the canvas in either theme.
- */
 export class BackgroundPalette {
   private panel: HTMLElement | null = null;
   private items: { id: string; button: HTMLElement }[] = [];
@@ -40,7 +29,6 @@ export class BackgroundPalette {
     private readonly host: HTMLElement,
     private readonly toggle: HTMLElement,
     private readonly choice: BackgroundChoice,
-    /** Returns focus on close; the toggle by default. The toolbar sends it to More when Background is in More. */
     private readonly refocus: () => void = () => this.toggle.focus()
   ) {}
 
@@ -54,7 +42,6 @@ export class BackgroundPalette {
     const panel = this.host.createDiv({ cls: "pagewise-palette", attr: { role: "dialog", "aria-label": "Background" } });
     const { status, backgrounds } = this.choice.offered();
     if (status === "incompatible") {
-      // Home Cards is installed, but this Pagewise cannot read what it offers.
       panel.createEl("p", {
         cls: "pagewise-palette-note",
         text: "This version of Pagewise does not support the installed Home Cards. Update Pagewise to use its backgrounds.",
@@ -84,13 +71,11 @@ export class BackgroundPalette {
     const selected = this.items.find((item) => item.button.tabIndex === 0)?.button;
     if (selected) selected.focus();
     else {
-      // A panel with only a note takes focus itself, so Escape and screen readers reach it.
       panel.tabIndex = -1;
       panel.focus();
     }
   }
 
-  /** Closes the panel; `refocus` returns focus through the refocus callback (the Background button by default). */
   close(refocus: boolean): void {
     if (!this.panel) return;
     const doc = this.host.ownerDocument;
@@ -103,7 +88,6 @@ export class BackgroundPalette {
     if (refocus) this.refocus();
   }
 
-  /** Moves the selection mark to the stored background, or to Plain when Home Cards does not offer it now. */
   paint(): void {
     const stored = this.choice.current();
     const current = this.items.some((item) => item.id === stored) ? stored : PLAIN;
@@ -119,7 +103,6 @@ export class BackgroundPalette {
     this.paint();
   }
 
-  /** Arrow keys move through the grid in reading order and choose the swatch reached. */
   private onArrow(event: KeyboardEvent): void {
     const index = this.items.findIndex((item) => item.button === event.target);
     if (index < 0) return;
@@ -137,7 +120,6 @@ export class BackgroundPalette {
     next.button.focus();
   }
 
-  /** Swatches in the first row, read from the layout so the grid may reflow. */
   private columns(): number {
     const top = this.items[0]?.button.offsetTop;
     const count = this.items.filter((item) => item.button.offsetTop === top).length;

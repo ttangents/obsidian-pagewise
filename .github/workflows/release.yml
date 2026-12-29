@@ -1,9 +1,3 @@
-# Builds a release, attests the files, and drafts the GitHub release with
-# them. Start it either way, then review the draft and publish it:
-# - Actions → Release → Run workflow on main, with the version (0.39.0, no "v");
-# - or push a version tag that names the manifest's version.
-# A draft creates its tag when it is published, so the first way needs no tag.
-# The release notes come from the version's section of CHANGELOG.md.
 name: Release
 
 on:
@@ -56,7 +50,6 @@ jobs:
             exit 1
           fi
 
-      # Builds styles.css, type-checks, lints, runs the tests and bundles main.js.
       - run: npm run build
 
       - uses: actions/attest-build-provenance@v4

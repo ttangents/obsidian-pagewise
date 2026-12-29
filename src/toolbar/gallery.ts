@@ -1,22 +1,7 @@
-/**
- * Suggested command buttons for popular community plugins: the commands a writer
- * reaches for while a note is open, each with an icon chosen for the toolbar. The
- * settings tab offers an entry only while its plugin provides the command and the
- * toolbar does not have it yet, so the list never names a plugin the user lacks.
- *
- * Pure data; the command ids come from each plugin's source and are checked by the
- * settings tab against Obsidian's command list before an entry shows.
- */
-
-/** One suggested button: a command, its toolbar icon, and the plugin that provides it. */
 export interface GalleryEntry {
-  /** The command's full id, `<plugin-id>:<command-id>`. */
   commandId: string;
-  /** The plugin's name as the community directory lists it. */
   plugin: string;
-  /** What the button does, in sentence case. */
   label: string;
-  /** A Lucide icon name Obsidian ships. */
   icon: string;
 }
 
@@ -37,10 +22,6 @@ export const GALLERY: readonly GalleryEntry[] = [
   { commandId: "better-export-pdf:export-current-file-to-pdf", plugin: "Better Export PDF", label: "Export to PDF", icon: "file-down" },
 ];
 
-/**
- * The entries to offer: those whose command an enabled plugin provides and that
- * the toolbar does not carry yet, in gallery order.
- */
 export function availableSuggestions(
   gallery: readonly GalleryEntry[],
   hasCommand: (commandId: string) => boolean,

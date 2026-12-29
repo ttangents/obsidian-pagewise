@@ -3,19 +3,11 @@ import { MentionFooter } from "./mentionFooter";
 import type { LinkIndex } from "./mentionIndex";
 import { DOM } from "../obsidianDom";
 
-/** A pane Pagewise paginates: its container and the path of the note it shows. */
 export interface MentionPane {
   root: HTMLElement;
   path: string | null;
 }
 
-/**
- * Keeps one mention footer in each paginated pane and none elsewhere. The footer
- * sits inside the pane's in-document backlinks container, which Obsidian shows only
- * while "Backlinks in document" is on and moves with the note between Reading view
- * and Live Preview; the stylesheet hides Obsidian's own panel there. Unpaginated
- * panes and the Backlinks sidebar keep Obsidian's panel as it is.
- */
 export class MentionFooters {
   private readonly footers = new Map<HTMLElement, MentionFooter>();
 
@@ -24,7 +16,6 @@ export class MentionFooters {
     private readonly index: LinkIndex
   ) {}
 
-  /** Adds footers to these panes, moves them when a pane changes note, and removes every other one. */
   sync(panes: readonly MentionPane[]): void {
     const wanted = new Map<HTMLElement, { host: HTMLElement; path: string }>();
     panes.forEach(({ root, path }) => {
@@ -33,7 +24,6 @@ export class MentionFooters {
     });
     this.footers.forEach((footer, root) => {
       const want = wanted.get(root);
-      // Obsidian empties the container when "Backlinks in document" turns off, taking the footer with it.
       if (want && want.path === footer.notePath && footer.el.parentElement === want.host) return;
       footer.unload();
       this.footers.delete(root);
@@ -46,7 +36,6 @@ export class MentionFooters {
     });
   }
 
-  /** Re-reads every footer's mentions, after Obsidian's metadata changed. */
   refresh(): void {
     this.footers.forEach((footer) => void footer.refresh());
   }
@@ -57,7 +46,6 @@ export class MentionFooters {
   }
 }
 
-/** Obsidian's metadata cache, read through the public MetadataCache API. */
 export function obsidianLinkIndex(app: App): LinkIndex {
   const { metadataCache } = app;
   return {

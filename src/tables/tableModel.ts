@@ -1,34 +1,16 @@
-/**
- * Pure Markdown table logic. No DOM, no editor: parse a block of lines into a
- * model, transform the model, serialize it back. Serialization always tidies
- * (pads cells and aligns pipes), so every operation leaves clean source behind.
- *
- * Operations return a new model, or null when the request is invalid where the
- * cursor sits (out of range, last remaining column); the caller treats null as
- * a silent no-op. Body rows shorter than the header are padded with empty cells.
- * A row wider than the header keeps its extra cells after the last column, in
- * place, through every operation: GFM does not render them, but they are the
- * user's text, so no edit may delete them.
- */
-
 export type ColumnAlignment = "none" | "left" | "center" | "right";
 
-/** A parsed table: header cells, per-column alignments, body rows, and the source indent. */
 export interface TableModel {
   header: string[];
   alignments: ColumnAlignment[];
-  /** Body rows: at least the header's width, plus any extra cells the source row had. */
   rows: string[][];
-  /** Leading whitespace of the original first line, reapplied to every serialized line. */
   indent: string;
 }
 
-/** True when the line can belong to a table block: it contains a pipe. */
 export function isTableLine(line: string): boolean {
   return line.includes("|");
 }
 
-/** Parses a table block; null unless line 0 is a header and line 1 a delimiter row. */
 export function parseTable(lines: string[]): TableModel | null {
   if (lines.length < 2) return null;
   const header = splitCells(lines[0]);
@@ -44,10 +26,6 @@ export function parseTable(lines: string[]): TableModel | null {
   };
 }
 
-/**
- * Serializes with padded cells and aligned pipes; parse + serialize is the tidy
- * operation. Extra cells beyond the header are padded and aligned too.
- */
 export function serializeTable(model: TableModel): string[] {
   const rows = model.rows.map((row) => normalizeRow(row, model.header.length));
   const columnCount = Math.max(model.header.length, ...rows.map((row) => row.length));
@@ -60,7 +38,6 @@ export function serializeTable(model: TableModel): string[] {
   return [line(model.header), line(delimiter), ...rows.map(line)];
 }
 
-/** Sets the alignment of every column from startColumn to endColumn inclusive. */
 export function setAlignment(
   model: TableModel,
   startColumn: number,
@@ -76,7 +53,6 @@ export function setAlignment(
   return { ...model, alignments };
 }
 
-/** Inserts a blank body row at the given index (clamped into the body). */
 export function insertRow(model: TableModel, index: number): TableModel {
   const at = clamp(index, 0, model.rows.length);
   const rows = [...model.rows];
@@ -84,7 +60,6 @@ export function insertRow(model: TableModel, index: number): TableModel {
   return { ...model, rows };
 }
 
-/** Inserts a blank column at the given index (clamped), with default alignment. */
 export function insertColumn(model: TableModel, index: number): TableModel {
   const at = clamp(index, 0, model.header.length);
   const header = [...model.header];
@@ -99,13 +74,11 @@ export function insertColumn(model: TableModel, index: number): TableModel {
   return { ...model, header, alignments, rows };
 }
 
-/** Removes the body row at index; null when the index is outside the body. */
 export function deleteRow(model: TableModel, index: number): TableModel | null {
   if (index < 0 || index >= model.rows.length) return null;
   return { ...model, rows: model.rows.filter((_, i) => i !== index) };
 }
 
-/** Refuses to delete the last column; that is what deleting the table is for. */
 export function deleteColumn(model: TableModel, column: number): TableModel | null {
   if (!validColumn(model, column) || model.header.length <= 1) return null;
   return {
@@ -116,7 +89,6 @@ export function deleteColumn(model: TableModel, column: number): TableModel | nu
   };
 }
 
-/** Moves the row at index by delta rows; null when either position falls outside the body. */
 export function moveRow(model: TableModel, index: number, delta: number): TableModel | null {
   const target = index + delta;
   if (index < 0 || index >= model.rows.length || target < 0 || target >= model.rows.length) return null;
@@ -126,7 +98,6 @@ export function moveRow(model: TableModel, index: number, delta: number): TableM
   return { ...model, rows };
 }
 
-/** Moves the column at column by delta columns, header and every row together; null when either position is out of range. */
 export function moveColumn(model: TableModel, column: number, delta: number): TableModel | null {
   const target = column + delta;
   if (!validColumn(model, column) || target < 0 || target >= model.header.length) return null;
@@ -144,7 +115,6 @@ export function moveColumn(model: TableModel, column: number, delta: number): Ta
   };
 }
 
-/** Copies the body row at index directly below it; null when the index is outside the body. */
 export function duplicateRow(model: TableModel, index: number): TableModel | null {
   if (index < 0 || index >= model.rows.length) return null;
   const rows = [...model.rows];
@@ -152,7 +122,6 @@ export function duplicateRow(model: TableModel, index: number): TableModel | nul
   return { ...model, rows };
 }
 
-/** Stable sort of the body rows by one column: numeric when both cells are numbers, text otherwise. */
 export function sortRows(model: TableModel, column: number, ascending: boolean): TableModel | null {
   if (!validColumn(model, column)) return null;
   const rows = [...model.rows].sort((a, b) => {
@@ -162,12 +131,6 @@ export function sortRows(model: TableModel, column: number, ascending: boolean):
   return { ...model, rows };
 }
 
-/**
- * Swaps rows and columns. The header row becomes the first column and the first
- * column becomes the header row, which keeps label semantics on both axes.
- * Alignments do not survive the axis swap and reset to default. Extra cells
- * beyond the header become cells of new, unlabelled rows, so none is lost.
- */
 export function transpose(model: TableModel): TableModel {
   const width = Math.max(model.header.length, ...model.rows.map((row) => row.length));
   const labels = normalizeRow(model.header, width);
@@ -181,7 +144,6 @@ export function transpose(model: TableModel): TableModel {
   };
 }
 
-/** Splits a table line into trimmed cells, honoring escaped pipes and optional outer pipes. */
 function splitCells(line: string): string[] {
   let body = line.trim();
   if (body.startsWith("|")) body = body.slice(1);
@@ -206,7 +168,6 @@ function splitCells(line: string): string[] {
   return cells;
 }
 
-/** Reads the delimiter row; null when any cell is not a run of dashes with optional colons. */
 function parseDelimiter(line: string): ColumnAlignment[] | null {
   const cells = splitCells(line);
   const alignments: ColumnAlignment[] = [];
@@ -232,10 +193,6 @@ function delimiterCell(alignment: ColumnAlignment, width: number): string {
   }
 }
 
-/**
- * Pads a row to the header's width. Cells beyond it are kept; only trailing empty
- * ones are dropped, since they hold no text.
- */
 function normalizeRow(cells: string[], width: number): string[] {
   const row = [...cells];
   while (row.length > width && row[row.length - 1] === "") row.pop();

@@ -16,14 +16,6 @@ import {
 } from "../tables/tableModel";
 import { addEntry, addHotkeyHint, addSubmenu, type CommandRunner, type MenuEntry } from "./menus";
 
-/**
- * The table menu, built fresh on every open so it reflects where the cursor is:
- * everything but "New table" needs the cursor inside a table, and row operations
- * also need it on a body row rather than the header or delimiter line. Operations
- * rewrite the table's Markdown directly, because Obsidian keeps its own table
- * functions in the table widget's private context menu instead of in commands.
- */
-
 type Transform = (model: TableModel, context: TableContext) => TableModel | null;
 type RowTransform = (model: TableModel, bodyRow: number) => TableModel | null;
 
@@ -36,7 +28,6 @@ export function fillTableMenu(menu: Menu, commands: CommandRunner, editor: Edito
   const noBodyRow = located?.context.bodyRow == null;
 
   const edit = (transform: Transform) => () => applyTableEdit(editor, transform);
-  /** A transform that needs a body row; a no-op on the header or delimiter line. */
   const rowEdit = (transform: RowTransform) =>
     edit((model, ctx) => (ctx.bodyRow === null ? null : transform(model, ctx.bodyRow)));
   const align = (title: string, icon: string, alignment: ColumnAlignment): MenuEntry => ({

@@ -1,53 +1,33 @@
 import { PLAIN } from "./appearance/backgrounds";
 import { PAGE_SIZES, type PageSizeId } from "./pagination/pageSizes";
 
-/**
- * The settings schema: types, defaults, and the loader-side validation. Pure data,
- * no Obsidian imports, so it is unit-testable. The UI lives in settingsTab.ts.
- */
-
 export type ToggleScope = "note" | "global";
 export type PropertiesMode = "sidebar" | "collapse" | "none";
 export type ToolbarScope = "paginated" | "all";
-/** "cards": Pagewise draws callouts as cards in paginated notes. "theme": the theme draws them. */
 export type CalloutStyle = "cards" | "theme";
 
-/** A toolbar button the user added: a command from the command palette and its icon. */
 export interface CommandButton {
   commandId: string;
   icon: string;
 }
 
-/** Caps that keep a hand-edited data.json from bloating the toolbar or settings. */
 export const MAX_COMMAND_BUTTONS = 30;
 const MAX_HIDDEN_CONTROLS = 200;
 const MAX_ID_LENGTH = 200;
 
-/** Word's default margin on every side: one inch. */
 export const WORD_MARGIN_MM = 25.4;
 
 export interface PagewiseSettings {
-  /** "note": ephemeral, per focused note. "global": persistent, all notes at once. */
   scope: ToggleScope;
-  /** The persisted on/off state used only in global scope. */
   globalEnabled: boolean;
   pageSize: PageSizeId;
   marginMm: number;
   gapPx: number;
-  /** What happens to the in-note Properties panel while a pane is paginated. */
   propertiesMode: PropertiesMode;
-  /** How callouts look in paginated notes (D25). */
   calloutStyle: CalloutStyle;
-  /**
-   * The canvas around the sheets: "plain", or the id of a pattern Home Cards lends
-   * (D29). The id is kept while Home Cards is absent, so the pattern returns with it.
-   */
   background: string;
-  /** Which panes carry the toolbar: paginated ones (default) or every Markdown pane. */
   toolbarScope: ToolbarScope;
-  /** Ids of toolbar controls the user hid: built-in ones and ones other plugins added. */
   hiddenControls: string[];
-  /** Command buttons the user added, in toolbar order. */
   commandButtons: CommandButton[];
 }
 
@@ -65,12 +45,6 @@ export const DEFAULT_SETTINGS: PagewiseSettings = {
   commandButtons: [],
 };
 
-/**
- * Builds a valid settings object from whatever data.json holds. Unknown keys (left
- * by removed features) are dropped rather than carried forward on every save, and
- * each known key falls back to its default when its stored value is the wrong type
- * or outside the allowed set.
- */
 export function normalizeSettings(raw: unknown): PagewiseSettings {
   const data = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
   const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
@@ -93,14 +67,12 @@ export function normalizeSettings(raw: unknown): PagewiseSettings {
   };
 }
 
-/** Distinct non-empty ids, in their stored order. */
 function idList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const ids = value.filter((id): id is string => typeof id === "string" && id !== "" && id.length <= MAX_ID_LENGTH);
   return [...new Set(ids)].slice(0, MAX_HIDDEN_CONTROLS);
 }
 
-/** Well-formed command buttons, one per command, in their stored order. */
 function commandButtons(value: unknown): CommandButton[] {
   if (!Array.isArray(value)) return [];
   const seen = new Set<string>();

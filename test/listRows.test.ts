@@ -2,7 +2,6 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { isListRow, LIST_ROW_CLASS, markListRows, type RowLike } from "../src/properties/listRows";
 
-/** A property row whose value has the given type and pill count; null type means no value element. */
 function row(type: string | null, pills: number): RowLike & { classes: Set<string> } {
   const classes = new Set<string>();
   const value = {

@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import type { EventRef } from "obsidian";
 import { HOME_CARDS_EVENTS, HomeCardsBackgrounds, type HomeCardsApi, type HomeCardsBackground } from "../src/partners/homeCards";
 
-/** Home Cards' contract as Pagewise consumes it; Home Cards' own tests pin the same literals. */
 const contract = JSON.parse(readFileSync("test/contract/home-cards-api.json", "utf8")) as {
   version: number;
   events: Record<string, string>;
@@ -31,7 +30,6 @@ const leaves: HomeCardsBackground = {
   veil: { light: 0.9, dark: 0.9 },
 };
 
-/** A stand-in for Home Cards: announces its API when asked, and on load. */
 function homeCards(bus: FakeBus, list: HomeCardsBackground[] = [leaves]) {
   const api: HomeCardsApi = Object.freeze({ version: 1 as const, backgrounds: () => list });
   let live = false;
@@ -129,7 +127,6 @@ test("a throwing Home Cards costs only the patterns", () => {
   assert.equal(warnings.length, 1);
 });
 
-/** Version 2 as Home Cards 1.44.0 sends it: a light and dark pair as one entry that answers to both ids. */
 const pairV2 = {
   id: "custom-l",
   label: "Scallop",

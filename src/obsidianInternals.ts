@@ -1,24 +1,5 @@
 import type { App, MarkdownView, Menu, MenuItem, WorkspaceLeaf } from "obsidian";
 
-/**
- * Every undocumented Obsidian method and field Pagewise touches, in one place; the
- * DOM structure and view types it relies on are listed in obsidianDom.ts. Each accessor
- * is guarded, so an Obsidian update that removes one degrades a feature instead of
- * throwing. When an update breaks something, these two files are the list to audit.
- *
- * - app.commands.executeCommandById: run a built-in command (formatting buttons).
- * - app.hotkeyManager.printHotkeyForCommand: the user's binding for a command (menu hints).
- * - Menu.dom / MenuItem.dom: the rendered elements (submenu anchoring, hint placement).
- * - MarkdownView.metadataEditor.setCollapse: collapse Properties in Live Preview.
- * - app.commands.listCommands / findCommand: the command palette's commands (command buttons).
- * - app.setting.open / openTabById: open Pagewise's settings ("Customize toolbar…").
- * - Menu.items: whether a filled menu has anything to show.
- * - WorkspaceLeaf.history.backHistory / forwardHistory: whether Back and Forward can move.
- * - MarkdownView.previewMode.renderer.addBottomPadding / onResize: Reading view's extra
- *   space after the note, half the pane's height (paginated sheets end at their last page).
- */
-
-/** A command as the command palette lists it. */
 export interface PaletteCommand {
   id: string;
   name: string;
@@ -43,18 +24,11 @@ interface ViewInternals {
   metadataEditor?: { setCollapse?(collapsed: boolean, animate: boolean): void };
 }
 
-/** The part of Reading view's renderer that decides the space after the note. */
 interface ReadingRenderer {
   addBottomPadding?: unknown;
   onResize?(): void;
 }
 
-/**
- * Turns Reading view's extra space after the note on or off. Obsidian writes that
- * space as an inline padding-bottom on the sheet at every resize, so Pagewise switches
- * it off at the source while a pane is paginated and back on afterwards.
- * @returns false when this Obsidian has no such switch; the last page then runs long.
- */
 export function setReadingBottomPadding(view: MarkdownView, on: boolean): boolean {
   const renderer = (view.previewMode as unknown as { renderer?: ReadingRenderer }).renderer;
   if (!renderer || typeof renderer.addBottomPadding !== "boolean") return false;
@@ -63,12 +37,10 @@ export function setReadingBottomPadding(view: MarkdownView, on: boolean): boolea
   return true;
 }
 
-/** Runs a built-in Obsidian command by id. */
 export function executeCommand(app: App, id: string): void {
   (app as unknown as AppInternals).commands?.executeCommandById?.(id);
 }
 
-/** The user's hotkey for a command, formatted by Obsidian ("⌘B"), or "" when unbound. */
 export function hotkeyFor(app: App, id: string): string {
   return (app as unknown as AppInternals).hotkeyManager?.printHotkeyForCommand?.(id) ?? "";
 }
@@ -81,10 +53,6 @@ export function menuItemDom(item: MenuItem): HTMLElement | undefined {
   return (item as unknown as WithDom).dom;
 }
 
-/**
- * Collapses or expands Properties through Live Preview's metadata editor.
- * @returns false when the editor or method is unavailable, so the caller can fall back.
- */
 export function setMetadataCollapsed(view: MarkdownView, collapsed: boolean): boolean {
   const editor = (view as unknown as ViewInternals).metadataEditor;
   if (typeof editor?.setCollapse !== "function") return false;
@@ -92,19 +60,16 @@ export function setMetadataCollapsed(view: MarkdownView, collapsed: boolean): bo
   return true;
 }
 
-/** Every command in the command palette, or an empty list when Obsidian hides them. */
 export function listCommands(app: App): PaletteCommand[] {
   const commands = (app as unknown as AppInternals).commands?.listCommands?.();
   return Array.isArray(commands) ? commands.filter(isCommand) : [];
 }
 
-/** One command by id, or null when no enabled plugin provides it. */
 export function findCommand(app: App, id: string): PaletteCommand | null {
   const command = (app as unknown as AppInternals).commands?.findCommand?.(id);
   return isCommand(command) ? command : null;
 }
 
-/** Opens Obsidian's settings at a plugin's tab. @returns false when that is unavailable. */
 export function openSettingTab(app: App, pluginId: string): boolean {
   const setting = (app as unknown as AppInternals).setting;
   if (typeof setting?.open !== "function" || typeof setting.openTabById !== "function") return false;
@@ -113,18 +78,12 @@ export function openSettingTab(app: App, pluginId: string): boolean {
   return true;
 }
 
-/**
- * How far a pane can move back and forward through its history, as Obsidian's own
- * tab title bar reads it. Null when Obsidian hides the history, so the toolbar's
- * Back and Forward stay enabled and Obsidian's command decides.
- */
 export function navigationDepth(leaf: WorkspaceLeaf): { back: number; forward: number } | null {
   const history = (leaf as unknown as { history?: { backHistory?: unknown; forwardHistory?: unknown } }).history;
   if (!Array.isArray(history?.backHistory) || !Array.isArray(history.forwardHistory)) return null;
   return { back: history.backHistory.length, forward: history.forwardHistory.length };
 }
 
-/** True when a filled menu has no items; false when it has some or Obsidian hides the list. */
 export function menuIsEmpty(menu: Menu): boolean {
   const items = (menu as unknown as { items?: unknown }).items;
   return Array.isArray(items) && items.length === 0;

@@ -1,13 +1,4 @@
 
-/* ---------- Canvas backgrounds ----------
- * Home Cards owns the patterns and lends them to Pagewise through its API (D29).
- * Each pattern is a pair of seamless tiles, light and dark, and a veil for each:
- * the share of the canvas colour laid over the tile. showPattern() in
- * src/appearance/patternStyle.ts sets the tiles and veils as custom properties on
- * the element that shows the pattern (a paginated pane or a palette swatch), and
- * the rules here pick one of each pair by theme, so a swatch always previews
- * exactly what the canvas will paint. Plain sets nothing, and no rule here fires.
- */
 
 .pagewise-active[data-pagewise-pattern],
 .pagewise-swatch[data-pagewise-pattern] {
@@ -20,10 +11,6 @@
   --pagewise-veil: var(--pagewise-veil-dark);
 }
 
-/* The veil is the canvas colour itself, so the sheet keeps the contrast it has on
- * the plain canvas. Tiles are drawn 400px wide; Home Cards stores its own at 800px,
- * sharp on 2x screens. The pattern is fixed to the window: the paper scrolls over it, and the
- * gaps between sheets in reading view show the same pattern, aligned. */
 .pagewise-active[data-pagewise-pattern] .markdown-preview-view,
 .pagewise-active[data-pagewise-pattern] .markdown-source-view.mod-cm6 > .cm-editor > .cm-scroller,
 .pagewise-active[data-pagewise-pattern] .pagewise-break::after,
@@ -42,9 +29,6 @@
   background-attachment: fixed;
 }
 
-/* A patterned gap cannot borrow solid shadows to cover the sheet's edges, so it
- * widens by the same 7px and draws the closing and opening hairlines as layers
- * across the sheet's own width. */
 .pagewise-active[data-pagewise-pattern] .pagewise-break::after {
   left: calc(var(--pagewise-margin) * -1 - 7px);
   right: calc(var(--pagewise-margin) * -1 - 7px);
@@ -59,9 +43,6 @@
   background-repeat: no-repeat, no-repeat, repeat, repeat;
   background-attachment: scroll, scroll, fixed, fixed;
 }
-
-/* ---------- Background palette ----------
- * A panel under the toolbar's Background button, on the theme's menu surface. */
 
 .pagewise-toolbar {
   position: relative;
@@ -115,7 +96,6 @@
   background-position: center;
 }
 
-/* Swatches draw tiles at 160px, so a small face still shows the repeat. */
 .pagewise-swatch[data-pagewise-pattern] {
   background-size: auto, 160px auto;
 }
@@ -132,7 +112,6 @@
   box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
 }
 
-/* A long name stops at the swatch's edge; the tooltip shows it whole. */
 .pagewise-swatch-label {
   max-width: 100%;
   overflow: hidden;
@@ -147,7 +126,6 @@
   font-weight: var(--font-semibold);
 }
 
-/* In place of the swatches when the installed Home Cards offers an API this Pagewise cannot read. */
 .pagewise-palette .pagewise-palette-note {
   max-width: 280px;
   margin: 0;

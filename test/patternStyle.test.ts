@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import type { Background } from "../src/appearance/backgrounds";
 import { PATTERN_PROPERTIES, showPattern } from "../src/appearance/patternStyle";
 
-/** Just enough of an element for showPattern: attributes and inline custom properties. */
 function fakeElement() {
   const attributes = new Map<string, string>();
   const properties = new Map<string, string>();

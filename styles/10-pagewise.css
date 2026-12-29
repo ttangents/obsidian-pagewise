@@ -1,22 +1,5 @@
-/*
- * Pagewise — paginated, word-processor style sheet layout.
- *
- * Every color and font comes from the active theme's variables so the sheets adopt
- * whatever theme is loaded. Geometry arrives as CSS variables the plugin sets on each paginated pane:
- *   --pagewise-page-width, --pagewise-page-height, --pagewise-margin, --pagewise-gap
- */
-
-/* Activation is per pane: the plugin sets this class on one note's container, never on <body>.
- *
- * The visual vocabulary, defined once per appearance. Every value derives from the
- * active theme. Attention runs from the document outward: the sheet is quietly
- * present, the canvas recedes, and the tools stay small. Edges come from tone and
- * a hairline before any shadow.
- */
 .workspace-leaf-content[data-type="markdown"].pagewise-active {
-  /* Each --pagewise-style-* colour comes from the Style Settings plugin when the user sets one (styles/00-style-settings.css). */
   --pagewise-sheet: var(--pagewise-style-sheet, var(--background-primary));
-  /* Canvas: the sheet's own tone, faintly tinted with the theme's text colour. */
   --pagewise-ground: var(--pagewise-style-canvas, color-mix(in srgb, var(--background-primary), var(--text-normal) 6%));
   --pagewise-edge: color-mix(in srgb, var(--background-modifier-border), transparent 10%);
   --pagewise-shadow:
@@ -32,7 +15,6 @@
   --pagewise-break-height: calc(var(--pagewise-margin) * 2 + var(--pagewise-gap));
 }
 
-/* Dark mode: the canvas sits a step below the sheet; shadows all but disappear. */
 .theme-dark .workspace-leaf-content[data-type="markdown"].pagewise-active {
   --pagewise-ground: var(--pagewise-style-canvas, color-mix(in srgb, var(--background-primary), black 22%));
   --pagewise-edge: color-mix(in srgb, var(--background-modifier-border), transparent 5%);
@@ -45,8 +27,6 @@
   --pagewise-card-bg: var(--pagewise-style-card, color-mix(in srgb, var(--background-primary), var(--text-normal) 3.5%));
 }
 
-/* ---------- Reading view ---------- */
-
 .workspace-leaf-content[data-type="markdown"].pagewise-active .markdown-preview-view {
   background-color: var(--pagewise-ground);
   padding: var(--pagewise-gap) 0;
@@ -58,15 +38,12 @@
   max-width: var(--pagewise-page-width);
   min-height: var(--pagewise-page-height);
   margin: 0 auto var(--pagewise-gap);
-  /* No bottom padding: the tail spacer carries the last page's bottom margin, and
-   * Pagewise turns off the extra space Obsidian writes there (setReadingBottomPadding). */
   padding: var(--pagewise-margin) var(--pagewise-margin) 0;
   background-color: var(--pagewise-sheet);
   box-shadow: var(--pagewise-shadow);
   --file-line-width: calc(var(--pagewise-page-width) - var(--pagewise-margin) * 2);
 }
 
-/* Themes often draw the Properties panel as a card; on a sheet that chrome reads as UI, not paper. */
 .workspace-leaf-content[data-type="markdown"].pagewise-active .markdown-preview-view .metadata-container,
 .workspace-leaf-content[data-type="markdown"].pagewise-active .markdown-source-view.mod-cm6 .metadata-container {
   background: transparent;
@@ -76,13 +53,11 @@
   padding-inline: 0;
 }
 
-/* Sidebar mode: the panel leaves the sheet entirely; the core Properties view carries it. */
 .workspace-leaf-content[data-type="markdown"].pagewise-active.pagewise-props-hidden .markdown-preview-view .metadata-container,
 .workspace-leaf-content[data-type="markdown"].pagewise-active.pagewise-props-hidden .markdown-source-view.mod-cm6 .metadata-container {
   display: none;
 }
 
-/* The collapsed Properties heading is UI, not page content: keep it quiet but visible. */
 .pagewise-active .metadata-container.is-collapsed .metadata-properties-heading {
   opacity: 0.35;
   transition: opacity 120ms ease;
@@ -92,7 +67,6 @@
   opacity: 1;
 }
 
-/* A collapsed Properties panel should take only its heading's height. */
 .pagewise-active .metadata-container.is-collapsed {
   margin-bottom: 0;
   padding-bottom: 0;
@@ -104,8 +78,6 @@
   display: none;
 }
 
-/* Page break spacer: transparent for the fill portion, then paints the ground between sheets.
- * Both spacers anchor their page number (::before); the break also paints the ground (::after). */
 .pagewise-active .pagewise-break,
 .pagewise-active .pagewise-tail {
   position: relative;
@@ -120,10 +92,6 @@
   bottom: 0;
   height: var(--pagewise-break-height);
   background-color: var(--pagewise-ground);
-  /* The gap closes one sheet and opens the next with the sheet's own hairline. The two
-   * offset shadows paint canvas 7px past each side, over the sheet's outer edge and
-   * shadow, so the gap reads as space between separate sheets. Shadows paint without
-   * adding scrollable area, so narrow panes scroll exactly as before. */
   box-shadow:
     inset 0 1px 0 var(--pagewise-edge),
     inset 0 -1px 0 var(--pagewise-edge),
@@ -131,7 +99,6 @@
     7px 0 0 0 var(--pagewise-ground);
 }
 
-/* Page number, set in the bottom margin of the sheet the spacer closes. */
 .pagewise-active .pagewise-break[data-page]::before,
 .pagewise-active .pagewise-tail[data-page]::before {
   content: attr(data-page);
@@ -144,25 +111,19 @@
   color: var(--pagewise-style-page-number, var(--text-faint));
 }
 
-/* Style Settings' "Hide page numbers" puts this class on the body. */
 .pagewise-style-hide-page-numbers .pagewise-active .pagewise-break[data-page]::before,
 .pagewise-style-hide-page-numbers .pagewise-active .pagewise-tail[data-page]::before {
   content: none;
 }
 
-/* Centered in the ending sheet's bottom-margin band, above the gap and the next sheet's top margin. */
 .pagewise-active .pagewise-break[data-page]::before {
   bottom: calc(var(--pagewise-gap) + var(--pagewise-margin) * 1.5);
 }
 
-/* The last sheet's number sits in the bottom margin the tail spacer ends with. */
 .pagewise-active .pagewise-tail[data-page]::before {
   bottom: calc(var(--pagewise-margin) * 0.5);
 }
 
-/* ---------- Live Preview and Source mode (sheet styling only; no page breaks) ---------- */
-
-/* Child combinators: table cells host nested editors that must not become sheets. */
 .workspace-leaf-content[data-type="markdown"].pagewise-active .markdown-source-view.mod-cm6 > .cm-editor > .cm-scroller {
   background-color: var(--pagewise-ground);
   padding: var(--pagewise-gap) 0;
@@ -185,13 +146,6 @@
   background-color: transparent;
 }
 
-/* ---------- Document toolbar ----------
- * A fixed bar between the view header and the canvas, on paginated panes, or on
- * every Markdown pane when the user chooses "All notes" (D5).
- * NoteToolbar inserts it; the content view gives up exactly the bar's height, so the
- * bar never overlaps the sheet or the find bar and never enters pagination.
- */
-
 .workspace-leaf-content.pagewise-has-toolbar > .view-content {
   height: auto;
   flex: 1 1 0;
@@ -199,10 +153,6 @@
 }
 
 .pagewise-toolbar {
-  /* The toolbar's whole spacing scale (REVIEW-2026-11-12 R1). Padding inside each
-   * button already puts 12px between neighbouring icons, so controls in a group sit
-   * 2px apart; groups take a clearly larger step; a divider takes the same space on
-   * either side of its line. */
   --pagewise-toolbar-control: 28px;
   --pagewise-toolbar-menu: 38px;
   --pagewise-toolbar-gap-control: 2px;
@@ -218,10 +168,6 @@
   border-bottom: 1px solid var(--pagewise-hairline, var(--background-modifier-border));
 }
 
-/* Sections (Back and Forward, formatting, what the user or other plugins added) are
- * set apart by a thin divider; groups within a section by space alone; controls
- * inside a group sit close. The groups box takes the free width, so the trailing
- * controls stay at the end and nothing spreads out as the pane widens. */
 .pagewise-toolbar-groups,
 .pagewise-toolbar-section {
   display: flex;
@@ -241,11 +187,6 @@
   gap: var(--pagewise-toolbar-gap-group);
 }
 
-/* A divider before every showing section that follows another showing one, so an
- * empty section (Reading view's formatting, say) never leaves a doubled line. The
- * line sits in the section's own padding, out of the flex flow, so the space on
- * either side of it is exactly the divider gap. A border, not a background, so it
- * survives forced colours. */
 .pagewise-toolbar-section:not(.is-empty) ~ .pagewise-toolbar-section:not(.is-empty) {
   padding-inline-start: calc(var(--divider-width, 1px) + var(--pagewise-toolbar-gap-divider));
 }
@@ -268,7 +209,6 @@
   flex: none;
 }
 
-/* Controls the pane is too narrow for live in the More menu instead. */
 .pagewise-toolbar .pagewise-toolbar-button.is-overflowed,
 .pagewise-toolbar .pagewise-toolbar-group.is-empty,
 .pagewise-toolbar .pagewise-toolbar-section.is-empty,
@@ -276,24 +216,18 @@
   display: none;
 }
 
-/* Back and Forward move into the bar; Obsidian's own pair in the tab title bar gives
- * way while they show, so a pane never has two (D24). */
 .workspace-leaf-content.pagewise-has-navigation > .view-header .view-header-nav-buttons {
   display: none;
 }
 
-/* Reading view has no editor, so the built-in formatting groups leave. Command
- * buttons stay, and items other plugins added stay when they ask to. */
 .workspace-leaf-content[data-mode="preview"] .pagewise-toolbar .pagewise-toolbar-group.is-editing {
   display: none;
 }
 
-/* The pattern paints only the paginated canvas, so Background shows only there. */
 .workspace-leaf-content:not(.pagewise-active) .pagewise-toolbar .pagewise-toolbar-background {
   display: none;
 }
 
-/* The icon preview beside a command button's icon name in settings. */
 .pagewise-settings-icon {
   display: inline-flex;
   align-items: center;
@@ -305,9 +239,6 @@
   height: var(--icon-size, 18px);
 }
 
-/* One shell for every control: 28px square for an action, a fixed 38px for a menu.
- * The icon sits 6px from the left edge in both, so icons line up with the same
- * inset whatever follows them, and the chevron takes the space to the right. */
 .pagewise-toolbar .pagewise-toolbar-button {
   display: inline-flex;
   flex: none;
@@ -339,7 +270,6 @@
   background-color: var(--background-modifier-hover);
 }
 
-/* Back with no history to go back to, and Forward likewise, dim as Obsidian's do. */
 .pagewise-toolbar .pagewise-toolbar-button.is-disabled {
   color: var(--text-faint);
   opacity: 0.6;
@@ -347,14 +277,12 @@
   cursor: default;
 }
 
-/* An open menu and a showing Properties view both read as "on". */
 .pagewise-toolbar .pagewise-toolbar-button[aria-expanded="true"],
 .pagewise-toolbar .pagewise-toolbar-button[aria-pressed="true"] {
   color: var(--text-normal);
   background-color: var(--background-modifier-active-hover, var(--background-modifier-hover));
 }
 
-/* The groups clip their overflow, which would cut an outside ring; draw it inside. */
 .pagewise-toolbar .pagewise-toolbar-button:focus-visible {
   box-shadow: inset 0 0 0 2px var(--background-modifier-border-focus);
 }
@@ -379,7 +307,6 @@
   color: var(--text-muted);
 }
 
-/* The chevron's stroke matches the icons' drawn weight at its smaller size. */
 .pagewise-toolbar .pagewise-toolbar-chevron svg {
   width: 10px;
   height: 10px;
@@ -393,8 +320,6 @@
   }
 }
 
-/* Pagewise's menus show their icons even where a theme hides menu icons, since the
- * highlight colours and similar entries say what they do with them. */
 .menu.pagewise-menu .menu-item .menu-item-icon {
   display: flex;
   width: auto;
@@ -406,7 +331,6 @@
   height: var(--icon-size, 16px);
 }
 
-/* Hotkey hints in Pagewise menus, right-aligned like Bear's. */
 .menu.pagewise-menu .pagewise-hotkey {
   margin-left: auto;
   padding-left: 24px;
@@ -414,7 +338,6 @@
   font-size: var(--font-smallest, 0.85em);
 }
 
-/* An extension item's badge: a progress ring around the icon, or an accent dot (toolbar API, 0.38.0). */
 .pagewise-toolbar .has-pagewise-badge {
   position: relative;
 }
@@ -439,8 +362,6 @@
   display: flex;
 }
 
-/* On a menu button the badge sits on the 16px icon beside the chevron; the ring circles it at 22px.
- * The chevron's drawn stroke starts 4.5px past the icon, so the ring clears it without moving anything. */
 .pagewise-toolbar .pagewise-toolbar-icon > .pagewise-toolbar-badge.is-progress {
   inset: -3px;
 }
@@ -485,10 +406,6 @@
   }
 }
 
-/* A link inside highlighted text takes the text colour, as Obsidian already does for
- * internal links in Reading view, and keeps an underline so it still reads as a link.
- * Otherwise the link colour can sit too close to the highlight's tone, orange in dark
- * mode above all. Covers Reading view, mention cards and Live Preview. */
 .workspace-leaf-content[data-type="markdown"].pagewise-active .markdown-rendered mark :is(.internal-link, .external-link),
 .workspace-leaf-content[data-type="markdown"].pagewise-active .markdown-source-view.mod-cm6 .cm-highlight:is(.cm-hmd-internal-link, .cm-link, .cm-url),
 .workspace-leaf-content[data-type="markdown"].pagewise-active .markdown-source-view.mod-cm6 .cm-highlight :is(.cm-hmd-internal-link, .cm-link, .cm-url, .cm-underline) {
@@ -496,7 +413,6 @@
   text-decoration: underline;
 }
 
-/* The Highlight menu's colours take the theme's own colours. */
 .menu.pagewise-menu .pagewise-highlight-red .menu-item-icon { color: var(--color-red); }
 .menu.pagewise-menu .pagewise-highlight-orange .menu-item-icon { color: var(--color-orange); }
 .menu.pagewise-menu .pagewise-highlight-yellow .menu-item-icon { color: var(--color-yellow); }
@@ -504,7 +420,6 @@
 .menu.pagewise-menu .pagewise-highlight-blue .menu-item-icon { color: var(--color-blue); }
 .menu.pagewise-menu .pagewise-highlight-purple .menu-item-icon { color: var(--color-purple); }
 
-/* Submenu indicator on entries that open a submenu, matching Obsidian's own. */
 .menu.pagewise-menu .pagewise-submenu-arrow {
   display: flex;
   align-items: center;
@@ -517,12 +432,6 @@
   width: 12px;
   height: 12px;
 }
-
-/* ---------- Properties inspector ----------
- * Applies only to a core Properties view showing a paginated note; PropertiesSidebar
- * sets .pagewise-inspector on it. Every editor stays Obsidian's own: these rules set
- * Obsidian's metadata variables and spacing, and never hide or reorder a property.
- */
 
 .workspace-leaf-content[data-type="file-properties"].pagewise-inspector .pagewise-inspector-header {
   padding: var(--size-4-1) var(--size-4-2) var(--size-4-3);
@@ -545,9 +454,6 @@
   white-space: nowrap;
 }
 
-/* One continuous surface: no dividers, a little air between rows, a soft row hover.
- * The key column keeps 0.24's 84px, narrow enough that a date-time value fits whole
- * in a standard-width sidebar; values take the rest. */
 .workspace-leaf-content[data-type="file-properties"].pagewise-inspector .metadata-container {
   --metadata-divider-width: 0;
   --metadata-label-width: 84px;
@@ -561,9 +467,6 @@
   --metadata-gap: 2px;
 }
 
-/* Lists with values put the label above them, as Obsidian itself does in a narrow
- * sidebar. Empty lists and single values stay as compact rows. Pagewise marks those
- * rows with .pagewise-list-property (properties/listRows.ts). */
 .pagewise-inspector .metadata-property.pagewise-list-property {
   flex-wrap: wrap;
 }
@@ -578,8 +481,6 @@
   padding-inline-start: calc(var(--icon-size) + var(--size-4-1));
 }
 
-/* List items (related notes, aliases) as full-width rows: long titles wrap instead of
- * truncating, and every remove control sits at the same right edge. */
 .pagewise-inspector .metadata-property-value:is([data-property-type="multitext"], [data-property-type="aliases"]) .multi-select-container {
   flex-direction: column;
   flex-wrap: nowrap;
@@ -613,7 +514,6 @@
   margin-inline: auto 0;
 }
 
-/* The empty slot for a new item stays clickable but takes only a short line. */
 .pagewise-inspector .metadata-property-value:is([data-property-type="multitext"], [data-property-type="aliases"]) .multi-select-input {
   max-width: none;
   min-height: 0;
@@ -622,7 +522,6 @@
   line-height: var(--line-height-tight);
 }
 
-/* Tags stay inline tokens in the theme's tag colours, a step quieter. */
 .pagewise-inspector .metadata-property-value[data-property-type="tags"] .multi-select-pill {
   --pill-background: color-mix(in srgb, var(--tag-background, transparent), transparent 35%);
   --pill-weight: normal;
@@ -634,7 +533,6 @@
   min-height: 20px;
 }
 
-/* Easy to find, never the strongest thing in the view. */
 .pagewise-inspector .metadata-add-button {
   margin-top: var(--size-4-2);
   color: var(--text-muted);
@@ -644,14 +542,6 @@
   color: var(--text-normal);
 }
 
-/* ---------- Callouts as cards (D25) ----------
- * In a paginated pane with "Pagewise cards" chosen, callouts sit on a card like the
- * mention cards: the shared card fill, a hairline border and rounded corners, the
- * callout's own colour on its icon only, a semibold title in text colour and the
- * body in muted text. The theme still sets
- * fonts and every colour, including each callout type's. Pagewise sets the shape
- * through Obsidian's callout variables and the few properties themes commonly set
- * directly, one level more specific than a typical theme rule. */
 .workspace-leaf-content[data-type="markdown"].pagewise-callout-cards :is(.markdown-preview-view, .markdown-source-view) .callout {
   --callout-radius: var(--pagewise-radius-card);
   --callout-border-width: 1px;
@@ -674,7 +564,6 @@
   color: var(--text-muted);
 }
 
-/* Reading view spaces callouts like paragraphs; Live Preview spaces its blocks itself. */
 .workspace-leaf-content[data-type="markdown"].pagewise-callout-cards .markdown-preview-view .callout {
   margin-block: 1.25em;
 }
@@ -696,7 +585,6 @@
   font-weight: var(--font-semibold, 600);
 }
 
-/* The icon carries the callout's colour; some themes hide it, so it shows again. */
 .workspace-leaf-content[data-type="markdown"].pagewise-callout-cards :is(.markdown-preview-view, .markdown-source-view) .callout-icon {
   display: flex;
 }
@@ -725,8 +613,6 @@
   margin-bottom: 0;
 }
 
-/* A callout inside a callout, or inside a mention card, drops its card and keeps its
- * icon and title, so a card never sits inside a card. */
 .workspace-leaf-content[data-type="markdown"].pagewise-callout-cards :is(.markdown-preview-view, .markdown-source-view) .callout .callout,
 .workspace-leaf-content[data-type="markdown"].pagewise-callout-cards :is(.markdown-preview-view, .markdown-source-view) .pagewise-mention-passage .callout {
   margin-block: 0.75em;
@@ -744,12 +630,6 @@
   margin-bottom: 0;
 }
 
-/* ---------- Linked mentions (mention footer) ----------
- * In a paginated pane Pagewise draws the linked mentions itself (mentions/), inside
- * Obsidian's in-document backlinks container, and Obsidian's own panel there gives
- * way. Unpaginated panes and the Backlinks sidebar keep Obsidian's panel. Each note
- * that links here from its text is a card; the cards sit in two columns, and
- * mentionFooter.ts puts each card in the shorter one. */
 .workspace-leaf-content[data-type="markdown"].pagewise-active .embedded-backlinks > :not(.pagewise-mentions) {
   display: none;
 }
@@ -758,8 +638,6 @@
   padding: var(--size-4-4) 0 var(--size-4-2);
 }
 
-/* Both sections ("Linked mentions" and "Linked from properties") share one header
- * and one rhythm. */
 .workspace-leaf-content[data-type="markdown"].pagewise-active .pagewise-mentions-section + .pagewise-mentions-section {
   margin-top: var(--size-4-4);
 }
@@ -798,7 +676,6 @@
   display: none;
 }
 
-/* One card per citing note. */
 .workspace-leaf-content[data-type="markdown"].pagewise-active .pagewise-mentions .pagewise-mention {
   background: var(--pagewise-card-bg);
   border: 1px solid var(--pagewise-hairline);
@@ -812,7 +689,6 @@
   border-color: var(--background-modifier-border);
 }
 
-/* The citing note's name: small, one line, and the strongest text on the card. */
 .workspace-leaf-content[data-type="markdown"].pagewise-active .pagewise-mentions .pagewise-mention-title {
   font-size: var(--font-ui-small);
   font-weight: var(--font-semibold, 600);
@@ -828,8 +704,6 @@
   color: var(--link-color-hover, var(--text-accent-hover));
 }
 
-/* A passage renders as the note does, a step smaller and muted. Long passages stop
- * after about eight lines and fade out; the click opens the note at the link. */
 .workspace-leaf-content[data-type="markdown"].pagewise-active .pagewise-mentions .pagewise-mention-passage {
   position: relative;
   max-height: 12em;
@@ -861,7 +735,6 @@
   margin-bottom: 0;
 }
 
-/* The link to this note stands out within the muted passage. */
 .workspace-leaf-content[data-type="markdown"].pagewise-active .pagewise-mentions .pagewise-mention-passage .internal-link.pagewise-mention-self {
   font-weight: var(--font-semibold, 600);
 }
@@ -871,9 +744,6 @@
   font-size: var(--font-ui-smaller);
 }
 
-/* The notes that link here only from their properties, as pills on one card in the
- * cards' style (alsoLinked.ts). The pills take Obsidian's own pill variables, the
- * look of the Properties panel, with the names in the link colour. */
 .workspace-leaf-content[data-type="markdown"].pagewise-active .pagewise-mentions .pagewise-also-linked {
   background: var(--pagewise-card-bg);
   border: 1px solid var(--pagewise-hairline);
@@ -884,7 +754,6 @@
   line-height: var(--line-height-tight);
 }
 
-/* The pills and the fold pill share one list, so they wrap as one row. */
 .workspace-leaf-content[data-type="markdown"].pagewise-active .pagewise-mentions .pagewise-also-linked-list {
   display: flex;
   flex-wrap: wrap;

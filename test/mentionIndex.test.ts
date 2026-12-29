@@ -11,7 +11,6 @@ import {
   type Span,
 } from "../src/mentions/mentionIndex";
 
-/** A span over `text` from the first occurrence of `needle`. */
 function span(text: string, needle: string, from = 0): Span {
   const start = text.indexOf(needle, from);
   assert.ok(start >= 0, `"${needle}" is in the text`);
@@ -19,7 +18,6 @@ function span(text: string, needle: string, from = 0): Span {
   return { start: loc(start), end: loc(start + needle.length) };
 }
 
-/** A vault where every link "X" resolves to "X.md" when that note exists, and "Target" always resolves. */
 function index(notes: Record<string, NoteCache>): LinkIndex {
   const resolve = (link: string) => {
     const path = `${link.split("#")[0]}.md`;

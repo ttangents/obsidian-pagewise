@@ -1,10 +1,3 @@
-/**
- * Assembles styles.css from styles/*.css, in file-name order. Ported from Home Cards.
- *
- * The build fails, and writes nothing, when braces do not balance in a partial.
- * Background tiles never enter the stylesheet: Home Cards lends them at run time (D29).
- */
-
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 

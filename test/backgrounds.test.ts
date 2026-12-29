@@ -5,7 +5,6 @@ import { PLAIN, pagewiseVeil, readBackgrounds } from "../src/appearance/backgrou
 
 const built = readFileSync("styles.css", "utf8");
 
-/** The stylesheet budget in STANDARDS.md: Obsidian parses styles.css in every window at startup. */
 const STYLESHEET_BUDGET_BYTES = 150 * 1024;
 
 const tile = "data:image/webp;base64,UklGRg==";

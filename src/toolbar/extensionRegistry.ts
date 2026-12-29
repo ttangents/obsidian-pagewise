@@ -2,12 +2,6 @@ import { validateToolbarItem, type PagewiseApi, type PagewiseToolbarItem } from 
 
 type Warn = (message: string, detail?: unknown) => void;
 
-/**
- * The toolbar items other plugins have registered, in registration order. The
- * registry never throws to a caller: a bad item is refused with a warning and a
- * no-op remover, and every call into an item goes through `call`, which turns an
- * exception into a fallback value and one warning per item and hook.
- */
 export class ToolbarRegistry {
   private readonly entries = new Map<string, { item: PagewiseToolbarItem; token: object }>();
   private readonly listeners = new Set<() => void>();
@@ -16,11 +10,6 @@ export class ToolbarRegistry {
 
   constructor(private readonly warn: Warn = (message, detail) => console.warn(message, detail ?? "")) {}
 
-  /**
-   * Adds or replaces an item; returns its remover, which only ever removes this
-   * registration. Never throws: an item whose properties throw when read (a getter,
-   * a revoked Proxy) is refused like any other malformed item.
-   */
   register(input: unknown): () => void {
     try {
       return this.add(input);
@@ -56,11 +45,6 @@ export class ToolbarRegistry {
     return [...this.entries.values()].map((entry) => entry.item);
   }
 
-  /**
-   * Calls one of an item's callbacks; an exception or a rejected promise becomes
-   * `fallback`. Only `onClick` may return a promise (`async`). A promise from any
-   * other hook counts as a failure, since Pagewise needs its answer at once.
-   */
   call<T>(id: string, hook: string, fn: () => T, fallback: T, async = false): T {
     try {
       const result = fn();
@@ -83,7 +67,6 @@ export class ToolbarRegistry {
     return () => this.listeners.delete(listener);
   }
 
-  /** On unload: drops every item and refuses new ones, so stale callers do nothing. */
   close(): void {
     this.closed = true;
     this.entries.clear();
@@ -102,7 +85,6 @@ export class ToolbarRegistry {
   }
 }
 
-/** The API object other plugins receive: frozen, and inert once the registry closes. */
 export function createApi(registry: ToolbarRegistry, refresh: () => void): PagewiseApi {
   return Object.freeze({
     version: 1 as const,

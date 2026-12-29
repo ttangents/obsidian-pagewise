@@ -1,23 +1,12 @@
 import type { Editor } from "obsidian";
 import { isTableLine, parseTable, serializeTable, type TableModel } from "./tableModel";
 
-/**
- * Bridges the editor and the pure table model: finds the table under the
- * cursor, works out which cell the cursor is in, and writes transformed
- * models back as tidy Markdown. Every operation is cursor-anchored and
- * silently a no-op when the cursor is not inside a table.
- */
-
 export interface TableContext {
-  /** First column the cursor or selection touches, clamped to the table's width. */
   column: number;
-  /** Last column the selection touches; equals column when nothing is selected. */
   columnEnd: number;
-  /** Index into the body rows, or null when the cursor sits on the header or delimiter line. */
   bodyRow: number | null;
 }
 
-/** A table located under the cursor: its line range, parsed model, and where the cursor sits in it. */
 export interface LocatedTable {
   startLine: number;
   endLine: number;
@@ -25,7 +14,6 @@ export interface LocatedTable {
   context: TableContext;
 }
 
-/** Finds the table block under the cursor by expanding over contiguous table lines. */
 export function locateTable(editor: Editor): LocatedTable | null {
   const cursor = editor.getCursor();
   if (!isTableLine(editor.getLine(cursor.line))) return null;
@@ -54,7 +42,6 @@ export function locateTable(editor: Editor): LocatedTable | null {
   };
 }
 
-/** Clamps a selection endpoint into the table block; an outside endpoint snaps to the block's edge cell. */
 function clampToBlock(
   pos: { line: number; ch: number },
   startLine: number,
@@ -66,11 +53,6 @@ function clampToBlock(
   return pos;
 }
 
-/**
- * Applies one model transformation to the table under the cursor and rewrites
- * it in place. A null result from the transform (invalid where the cursor sits)
- * leaves the document untouched.
- */
 export function applyTableEdit(
   editor: Editor,
   transform: (model: TableModel, context: TableContext) => TableModel | null
@@ -82,7 +64,6 @@ export function applyTableEdit(
   replaceTable(editor, located, serializeTable(next));
 }
 
-/** Removes the whole table under the cursor, leaving the cursor on the line that follows it. */
 export function deleteTable(editor: Editor): void {
   const located = locateTable(editor);
   if (!located) return;
@@ -108,7 +89,6 @@ function replaceTable(editor: Editor, located: LocatedTable, lines: string[]): v
   editor.setCursor({ line, ch: Math.min(cursor.ch, editor.getLine(line).length) });
 }
 
-/** Which column the character offset falls in: unescaped pipes before it, minus any leading pipe. */
 function columnAt(lineText: string, ch: number, columnCount: number): number {
   const before = lineText.slice(0, ch);
   let pipes = 0;

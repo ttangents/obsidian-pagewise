@@ -1,75 +1,40 @@
 import type { Editor, MarkdownView, Menu, TFile } from "obsidian";
 
-/**
- * Pagewise's public toolbar API, version 1: the contract other plugins build on.
- * The Vibes document API.md holds the guide for plugin authors. Version 1 only
- * ever grows by optional additions. A breaking version would be passed as a further
- * argument of the ready event, after version 1 (see apiEvents.ts).
- *
- * This module is pure: the Obsidian imports are types only, so the validation and
- * the registry are unit-tested.
- */
-
-/** The pane a toolbar item acts on, handed to every callback. */
 export interface PagewiseToolbarContext {
   view: MarkdownView;
   file: TFile | null;
   editor: Editor;
-  /** "source" covers Live Preview and Source mode; "preview" is Reading view. */
   mode: "source" | "preview";
 }
 
-/**
- * A small mark on an item's button, added in Pagewise 0.38.0 (an optional
- * version 1 addition): a ring around the icon that fills as work progresses, or
- * a dot that asks for attention.
- */
 export interface PagewiseToolbarBadge {
   kind: "progress" | "dot";
-  /** For "progress": how much is done, from 0 to 1. Absent while the total is unknown; the ring then turns. */
   value?: number;
-  /** Added to the button's accessible name and tooltip, such as "4 of 11 sections done". */
   label?: string;
 }
 
-/** One button another plugin adds to the toolbar. */
 export interface PagewiseToolbarItem {
-  /** Unique across plugins; by convention "<plugin-id>:<name>". Registering an id again replaces the item. */
   id: string;
-  /** The button's accessible name and tooltip, in sentence case. */
   label: string;
-  /** A Lucide icon name Obsidian ships, such as "sparkles". */
   icon: string;
-  /** Runs when the button is pressed. Exactly one of onClick and menu. */
   onClick?: (context: PagewiseToolbarContext) => void | Promise<void>;
-  /** Fills the menu the button opens. Exactly one of onClick and menu. */
   menu?: (menu: Menu, context: PagewiseToolbarContext) => void;
-  /** Makes an onClick button a toggle: true shows it pressed. */
   isActive?: (context: PagewiseToolbarContext) => boolean;
-  /** False hides the button on this pane. Defaults to shown. */
   isVisible?: (context: PagewiseToolbarContext) => boolean;
-  /** Also show the button in Reading view. Defaults to false. */
   readingView?: boolean;
-  /** The button's badge on this pane, or null for none. Read with isVisible and isActive; added in 0.38.0. */
   badge?: (context: PagewiseToolbarContext) => PagewiseToolbarBadge | null;
 }
 
-/** The API object the ready event carries: frozen, and inert after Pagewise unloads. */
 export interface PagewiseApi {
   readonly version: 1;
-  /** Adds a toolbar item and returns the function that removes it. Never throws. */
   registerToolbarItem(item: PagewiseToolbarItem): () => void;
-  /** Asks every toolbar to re-read isVisible, isActive and badge, after the caller's state changed. */
   refreshToolbar(): void;
 }
 
-/** Pagewise triggers this workspace event with its API once the API is usable, and again on every request. */
 export const READY_EVENT = "pagewise:ready";
 
-/** Another plugin triggers this workspace event to ask Pagewise to send the ready event again. */
 export const REQUEST_EVENT = "pagewise:request";
 
-/** Pagewise triggers this workspace event, with no payload, first thing when it unloads. */
 export const UNLOAD_EVENT = "pagewise:unload";
 
 const MAX_ID = 200;
@@ -77,10 +42,6 @@ const MAX_LABEL = 120;
 
 export type Validation = { item: PagewiseToolbarItem } | { error: string };
 
-/**
- * Checks an item handed in by another plugin and copies the fields Pagewise uses,
- * so a caller that later mutates its object cannot change a registered item.
- */
 export function validateToolbarItem(input: unknown): Validation {
   if (typeof input !== "object" || input === null) return { error: "the item must be an object" };
   const raw = input as Record<string, unknown>;
@@ -121,10 +82,6 @@ export function validateToolbarItem(input: unknown): Validation {
   };
 }
 
-/**
- * A badge as another plugin's callback returned it, checked and copied; null for
- * none or for anything Pagewise cannot draw.
- */
 export function normalizeBadge(input: unknown): PagewiseToolbarBadge | null {
   if (typeof input !== "object" || input === null) return null;
   const raw = input as Record<string, unknown>;

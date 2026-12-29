@@ -6,7 +6,6 @@ import { ApiAnnouncer } from "../src/toolbar/apiEvents";
 import { READY_EVENT, REQUEST_EVENT, UNLOAD_EVENT, type PagewiseApi } from "../src/toolbar/extensionApi";
 import { ToolbarRegistry, createApi } from "../src/toolbar/extensionRegistry";
 
-/** The checked-in contract consumers build against. A change here is a contract change. */
 const contract = JSON.parse(readFileSync("test/contract/pagewise-api.json", "utf8")) as {
   version: number;
   events: { ready: string; request: string; unload: string };
@@ -25,7 +24,6 @@ test("the event names and the API's shape match the contract fixture", () => {
   contract.methods.forEach((method) => assert.equal(typeof (shape as unknown as Record<string, unknown>)[method], "function"));
 });
 
-/** A minimal stand-in for Obsidian's Events: on, offref and trigger. */
 class FakeBus {
   private readonly listeners = new Map<string, Set<(...data: unknown[]) => unknown>>();
 
@@ -49,7 +47,6 @@ class FakeBus {
   }
 }
 
-/** A consumer that follows the contract: listens, then requests, and keeps the API it last heard. */
 function consumer(bus: FakeBus): { heard: unknown[]; current: () => unknown } {
   const heard: unknown[] = [];
   let current: unknown = null;
@@ -65,7 +62,6 @@ function consumer(bus: FakeBus): { heard: unknown[]; current: () => unknown } {
   return { heard, current: () => current };
 }
 
-/** Pagewise's side as main.ts wires it: listen in onload, ready once usable, unload first in onunload. */
 function provider(bus: FakeBus): { announcer: ApiAnnouncer; api: PagewiseApi; ref: EventRef } {
   const provided = api();
   const announcer = new ApiAnnouncer(bus.asEvents(), provided);

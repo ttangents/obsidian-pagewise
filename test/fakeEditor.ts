@@ -1,9 +1,5 @@
 import type { Editor, EditorPosition } from "obsidian";
 
-/**
- * A minimal in-memory stand-in for Obsidian's Editor: the methods Pagewise calls,
- * over an array of lines, with a selection from `anchor` to `head`.
- */
 export class FakeEditor {
   lines: string[];
   anchor: EditorPosition;

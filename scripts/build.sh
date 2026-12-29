@@ -1,13 +1,4 @@
 #!/bin/bash
-#
-# Pagewise's build recipe, per the Vibes vault's Template code folder
-# (Shared decisions SD8). Runner calls the three in order from the
-# repository root; a session can run them the same way.
-#
-#     scripts/build.sh build   generated files, type check and main.js
-#     scripts/build.sh test    the Vitest suites
-#     scripts/build.sh check   the project checks in Pagewise's STANDARDS
-#
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
 
@@ -23,15 +14,12 @@ run() {
   fi
 }
 
-# Budgets from STANDARDS, in bytes.
-check_size() { # file limit
+check_size() {
   local size
   size=$(stat -f %z "$1") || { echo "$1 is missing; run build first"; return 1; }
   [ "$size" -le "$2" ] || { echo "$1 is $size bytes, over $2"; return 1; }
 }
 
-# manifest.json and package.json agree on the version, and versions.json,
-# once it exists, maps it to the manifest's minAppVersion.
 check_versions() {
   node -e '
     const fs = require("fs");

@@ -5,32 +5,17 @@ import { addFoldToggle, onKeys, shownWhenFolded } from "./fold";
 import { addSection } from "./section";
 import { collectMentions, passageMarkdown, type Citation, type LinkIndex, type PropertyLink } from "./mentionIndex";
 
-/** The id Pagewise registers with Page preview for links in its footer. */
 export const HOVER_SOURCE = "pagewise";
-/** How many cards the footer shows before it folds the rest behind "N more notes". */
 const SHOWN_CITATIONS = 20;
 
-/** A citing note with the Markdown of each passage, ready to draw. */
 interface Card {
   citation: Citation;
   markdown: string[];
 }
 
-/**
- * The linked mentions under one paginated note, drawn by Pagewise from Obsidian's
- * public metadata in place of Obsidian's own panel. Each note that links here from
- * its text is a card whose passages Obsidian's Markdown renderer draws, so callouts,
- * highlights and links look as they do in the note. Notes that link here only from
- * their properties are a row of pills under the cards.
- *
- * The footer redraws only when what it shows changes, and an older read that
- * finishes after a newer one is dropped.
- */
 export class MentionFooter extends Component implements HoverParent {
-  /** Page preview's popover for a link in the footer, while one shows. */
   hoverPopover: HoverPopover | null = null;
   readonly el: HTMLElement;
-  /** Everything the last draw rendered, unloaded before the next draw. */
   private drawn: Component | null = null;
   private shown = "";
   private generation = 0;
@@ -58,7 +43,6 @@ export class MentionFooter extends Component implements HoverParent {
     this.el.remove();
   }
 
-  /** Reads the mentions again and redraws if anything the footer shows changed. */
   async refresh(): Promise<void> {
     const generation = ++this.generation;
     const { citations, propertyLinks } = collectMentions(this.index, this.notePath);
@@ -71,7 +55,6 @@ export class MentionFooter extends Component implements HoverParent {
     this.draw(present, propertyLinks);
   }
 
-  /** A citation with its passages' Markdown, or null when its note can no longer be read. */
   private async card(citation: Citation): Promise<Card | null> {
     const file = this.app.vault.getFileByPath(citation.path);
     if (!file) return null;
@@ -103,7 +86,6 @@ export class MentionFooter extends Component implements HoverParent {
       const shown = shownWhenFolded(cards.length, SHOWN_CITATIONS);
       cards.slice(0, shown).forEach((card) => place(card, false));
       if (shown < cards.length) {
-        // The folded cards are drawn the first time the reader unfolds them.
         let restDrawn = false;
         const drawRest = () => {
           restDrawn = true;
@@ -140,7 +122,6 @@ export class MentionFooter extends Component implements HoverParent {
       const el = card.createDiv({ cls: "pagewise-mention-passage markdown-rendered" });
       el.addEventListener("click", (event) => this.onPassageClick(event, citation.path, passage.line));
       el.addEventListener("mouseover", (event) => this.onPassageHover(event, el, citation.path));
-      // A passage Obsidian cannot render shows as its plain text.
       MarkdownRenderer.render(this.app, markdown[index], el, citation.path, drawn).then(
         () => this.markSelfLinks(el, citation.path),
         () => el.setText(markdown[index])
@@ -148,7 +129,6 @@ export class MentionFooter extends Component implements HoverParent {
     });
   }
 
-  /** Gives the links to this note a class, so the stylesheet can set them apart. */
   private markSelfLinks(el: HTMLElement, sourcePath: string): void {
     el.querySelectorAll<HTMLElement>("a.internal-link").forEach((link) => {
       const target = this.app.metadataCache.getFirstLinkpathDest(getLinkpath(link.dataset.href ?? ""), sourcePath);
@@ -156,7 +136,6 @@ export class MentionFooter extends Component implements HoverParent {
     });
   }
 
-  /** A link opens its target; anywhere else in a passage opens the citing note at the passage's link. */
   private onPassageClick(event: MouseEvent, sourcePath: string, line: number): void {
     const target = event.target instanceof Element ? event.target : null;
     const link = target?.closest<HTMLElement>("a");
@@ -170,7 +149,6 @@ export class MentionFooter extends Component implements HoverParent {
     if (file) void this.app.workspace.getLeaf(Keymap.isModEvent(event)).openFile(file, { eState: { line } });
   }
 
-  /** Hands a hovered link to Page preview, as Obsidian's own panels do. */
   private onPassageHover(event: MouseEvent, el: HTMLElement, sourcePath: string): void {
     const link = event.target instanceof Element ? event.target.closest<HTMLElement>("a.internal-link") : null;
     if (!link || !el.contains(link)) return;

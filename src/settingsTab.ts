@@ -4,33 +4,22 @@ import { PAGE_SIZES } from "./pagination/pageSizes";
 import { GALLERY, availableSuggestions, type GalleryEntry } from "./toolbar/gallery";
 import { MAX_COMMAND_BUTTONS, normalizeSettings, type CommandButton, type PagewiseSettings } from "./settings";
 
-/** What the settings tab needs from its owner: current values, a way to change them, and the toolbar's catalog. */
 export interface SettingsHost {
   readonly settings: PagewiseSettings;
   updateSettings(patch: Partial<PagewiseSettings>): Promise<void>;
   listCommands(): PaletteCommand[];
   commandName(commandId: string): string | null;
   extensionItems(): { id: string; label: string }[];
-  /** The toolbar's built-in controls, in bar order, with a note on when a control shows. */
   builtInControls(): readonly { id: string; label: string; note?: string }[];
 }
 
-/** The icon a new command button gets when its command names none. */
 const DEFAULT_COMMAND_ICON = "terminal-square";
 
-/** Settings a control binds to directly. The lists have rows of their own. */
 const SCALAR_KEYS = ["scope", "pageSize", "marginMm", "gapPx", "propertiesMode", "calloutStyle", "toolbarScope"] as const;
 type ScalarKey = (typeof SCALAR_KEYS)[number];
 
-/** A toolbar control's visibility toggle binds to this virtual key; true means shown. */
 const SHOWN_PREFIX = "shown:";
 
-/**
- * The settings tab, declared through Obsidian's settings definitions, so Obsidian
- * draws every row in its own style and lists each setting in its settings search.
- * Every read and write goes through `getControlValue` and `setControlValue`, and
- * every list handler reads the current settings, never a copy taken at render time.
- */
 export class PagewiseSettingTab extends PluginSettingTab {
   constructor(
     app: App,
@@ -56,7 +45,6 @@ export class PagewiseSettingTab extends PluginSettingTab {
     }
     if (!isScalarKey(key)) return;
     const patch: Partial<PagewiseSettings> = { [key]: value };
-    // normalizeSettings replaces a value outside the allowed set; such a value is refused here instead.
     if (normalizeSettings({ ...settings, ...patch })[key] !== value) return;
     await this.host.updateSettings(patch);
   }
@@ -121,7 +109,6 @@ export class PagewiseSettingTab extends PluginSettingTab {
     };
   }
 
-  /** A shown/hidden toggle for each built-in control. */
   private builtInGroup(): SettingDefinitionItem {
     return {
       type: "group",
@@ -134,10 +121,6 @@ export class PagewiseSettingTab extends PluginSettingTab {
     };
   }
 
-  /**
-   * One row per command button, in toolbar order. Obsidian draws each row's delete
-   * button and drag handle; each row adds its icon field with a preview.
-   */
   private commandList(): SettingDefinitionItem {
     const buttons = this.host.settings.commandButtons;
     return {
@@ -172,10 +155,6 @@ export class PagewiseSettingTab extends PluginSettingTab {
     };
   }
 
-  /**
-   * Ready-made buttons for the popular plugins the user has enabled (toolbar/gallery.ts).
-   * The group shows only while at least one suggestion is available.
-   */
   private suggestedGroup(): SettingDefinitionItem {
     const { commandButtons } = this.host.settings;
     const suggestions = availableSuggestions(
@@ -199,7 +178,6 @@ export class PagewiseSettingTab extends PluginSettingTab {
     };
   }
 
-  /** The icon field of one command button, with a live preview. Typing never redraws the tab. */
   private iconField(setting: Setting, button: CommandButton): void {
     const preview = setting.controlEl.createSpan({ cls: "pagewise-settings-icon" });
     const showIcon = (icon: string) => {
@@ -221,7 +199,6 @@ export class PagewiseSettingTab extends PluginSettingTab {
     );
   }
 
-  /** A shown/hidden toggle for each item another plugin added. */
   private extensionList(): SettingDefinitionItem {
     return {
       type: "list",
@@ -248,7 +225,6 @@ export class PagewiseSettingTab extends PluginSettingTab {
     await this.saveButtons([...buttons, { commandId: entry.commandId, icon }], true);
   }
 
-  /** Saves the command buttons; `redraw` rebuilds the rows, which typing in an icon field must not do. */
   private async saveButtons(commandButtons: CommandButton[], redraw: boolean): Promise<void> {
     await this.host.updateSettings({ commandButtons });
     if (redraw) this.update();
@@ -259,7 +235,6 @@ function isScalarKey(key: string): key is ScalarKey {
   return (SCALAR_KEYS as readonly string[]).includes(key);
 }
 
-/** Picks a command from the command palette's list for a new toolbar button. */
 class CommandPicker extends FuzzySuggestModal<PaletteCommand> {
   constructor(
     app: App,

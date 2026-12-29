@@ -7,13 +7,6 @@ import { READY_EVENT, REQUEST_EVENT, UNLOAD_EVENT } from "../src/toolbar/extensi
 import { ToolbarRegistry, createApi } from "../src/toolbar/extensionRegistry";
 import { ApiAnnouncer } from "../src/toolbar/apiEvents";
 
-/**
- * Keeps api/pagewise-api.ts, the file other plugins copy, in step with the
- * contract in src/toolbar/extensionApi.ts, and runs its connect helper against
- * the real announcer and registry on a fake event bus.
- */
-
-// Type-level equality: the type check of `build` fails if the public types drift.
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 const sameTypes: [
   Equal<Public.PagewiseToolbarItem, Internal.PagewiseToolbarItem>,
@@ -27,7 +20,6 @@ test("the public types and event names match the contract", () => {
   assert.deepEqual(Public.PAGEWISE_EVENTS, { ready: READY_EVENT, request: REQUEST_EVENT, unload: UNLOAD_EVENT });
 });
 
-/** A minimal Obsidian Events bus plus a plugin whose unload runs its registered cleanups. */
 function fakeWorld() {
   const handlers = new Map<string, Set<(...data: unknown[]) => unknown>>();
   const workspace = {

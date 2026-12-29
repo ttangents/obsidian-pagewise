@@ -2,7 +2,6 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { BlockWatcher, type SizeEntry, type SizeObserver } from "../src/pagination/blockWatcher";
 
-/** A fake ResizeObserver: records what is observed and lets the test deliver notifications. */
 function fakeObserver() {
   const observed = new Set<object>();
   let deliver: (entries: readonly SizeEntry[]) => void = () => undefined;

@@ -5,15 +5,12 @@ import { SEPARATOR_ICON, headingIcon, type IconChoice } from "./icons";
 import { HEADING_LEVELS, insertCallout, insertSeparator, setHeading } from "./markdownActions";
 import { addEntry, addHotkeyHint, addSubmenu, type CommandRunner } from "./menus";
 
-/** Contents of the Headings, Lists-and-blocks and Highlight menus. */
-
 interface CommandEntry {
   title: string;
   icon: IconChoice;
   commandId: string;
 }
 
-/** Bear's list menu, mapped to Obsidian's own commands so the user's bindings apply. */
 const BLOCK_COMMANDS: readonly CommandEntry[] = [
   { title: "List", icon: ["list"], commandId: "editor:toggle-bullet-list" },
   { title: "Ordered list", icon: ["list-ordered"], commandId: "editor:toggle-numbered-list" },
@@ -21,7 +18,6 @@ const BLOCK_COMMANDS: readonly CommandEntry[] = [
   { title: "Todo", icon: ["check-square", "square-check"], commandId: "editor:toggle-checklist-status" },
 ];
 
-/** Bear's five callout types, written as Obsidian callout ids. */
 const CALLOUT_TYPES: readonly { id: string; title: string; icon: IconChoice }[] = [
   { id: "note", title: "Note", icon: ["pencil"] },
   { id: "tip", title: "Tip", icon: ["flame"] },
@@ -53,11 +49,6 @@ export function fillBlocksMenu(menu: Menu, commands: CommandRunner, editor: Edit
 
 const HIGHLIGHT_ICON: IconChoice = ["highlighter", "paintbrush"];
 
-/**
- * Plain highlight, then each colour Obsidian offers (1.14 and later), each running
- * Obsidian's own command so the user's hotkeys apply. A colour's icon takes the
- * theme's matching colour from the stylesheet.
- */
 export function fillHighlightMenu(menu: Menu, commands: CommandRunner): void {
   availableHighlights((id) => commands.hasCommand(id)).forEach(({ id, title, commandId }, index) => {
     if (index === 1) menu.addSeparator();
