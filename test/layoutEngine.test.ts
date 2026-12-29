@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { layoutBlocks, planLayout } from "../src/pagination/layoutEngine";
+import { layoutBlocks, planLayout, withoutSpacers } from "../src/pagination/layoutEngine";
 
 test("breaks before blocks that overflow the page and pads the last page", () => {
   const plan = planLayout({
@@ -63,4 +63,14 @@ test("layout skips the lazy-render placeholder and children with no height", () 
 test("without a placeholder, positions are measured from the content top", () => {
   const { blocks } = layoutBlocks([{ top: 40, height: 10, placeholder: false }], 30);
   assert.deepEqual(blocks, [{ top: 10, height: 10 }]);
+});
+
+test("taking spacers out gives each block the place it had without them, margins collapsed again", () => {
+  const block = (top: number, height: number) => ({ top, height, placeholder: false, spacer: false });
+  const spacer = (top: number, height: number) => ({ top, height, placeholder: false, spacer: true });
+  const natural = withoutSpacers(
+    [block(100, 50), spacer(158, 300), block(478, 60), spacer(550, 100), spacer(650, 40), block(692, 10), block(710, 0), spacer(712, 200), block(920, 30)],
+    100
+  );
+  assert.deepEqual(natural.map(({ top }) => top), [100, 170, 242, 260, 262]);
 });

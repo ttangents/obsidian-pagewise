@@ -119,8 +119,7 @@ export class PaginationController {
     const sizer = this.sizerOf(view);
     if (!sizer) return;
     this.paginators.get(sizer)?.clear();
-    this.watchers.get(sizer)?.dispose();
-    this.watchers.delete(sizer);
+    this.unwatch(sizer);
   }
 
   private layoutActiveViews(): void {
@@ -136,13 +135,29 @@ export class PaginationController {
       this.pendingFrame = { win, id };
       return;
     }
-    views.forEach((view) => {
-      const sizer = this.sizerOf(view);
-      if (!sizer) return;
-      const paginator = this.paginatorFor(sizer);
-      paginator.apply(this.metrics);
-      this.watcherFor(sizer).track(paginator.blocks());
-    });
+    views.forEach((view) => this.layoutView(view));
+  }
+
+  private layoutView(view: MarkdownView): void {
+    const sizer = this.sizerOf(view);
+    if (!sizer) return;
+    if (!isVisibleReadingView(view)) {
+      this.unwatch(sizer);
+      return;
+    }
+    const paginator = this.paginatorFor(sizer);
+    paginator.apply(this.metrics, this.noteBlocks(view));
+    if (paginator.isUnbroken()) this.unwatch(sizer);
+    else this.watcherFor(sizer).track(paginator.blocks());
+  }
+
+  private noteBlocks(view: MarkdownView): number {
+    return (view.file && this.app.metadataCache.getFileCache(view.file)?.sections?.length) ?? 0;
+  }
+
+  private unwatch(sizer: HTMLElement): void {
+    this.watchers.get(sizer)?.dispose();
+    this.watchers.delete(sizer);
   }
 
   private applyPresentation(view: MarkdownView): void {
@@ -196,6 +211,10 @@ export class PaginationController {
   private sizerOf(view: MarkdownView): HTMLElement | null {
     return view.previewMode.containerEl.querySelector<HTMLElement>(DOM.previewSizer);
   }
+}
+
+function isVisibleReadingView(view: MarkdownView): boolean {
+  return view.getMode() === "preview" && view.containerEl.isConnected && view.containerEl.isShown();
 }
 
 function metricsFrom(settings: PagewiseSettings): PageMetrics {

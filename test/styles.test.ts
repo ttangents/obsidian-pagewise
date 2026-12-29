@@ -52,3 +52,12 @@ test("every selector is scoped to Pagewise", () => {
 test("print rules never touch the exporter's .print container", () => {
   assert.ok(!selectors(css).some((selector) => /(^|\s)\.print\b/.test(selector)));
 });
+
+test("no scrolling pane carries a background fixed to the window, which repaints on every scrolled frame (D46)", () => {
+  assert.ok(!/background-attachment\s*:[^;}]*fixed/.test(css));
+  assert.ok(!/background\s*:[^;}]*\bfixed\b/.test(css));
+});
+
+test("the stylesheet uses nothing the community directory's CSS lint flags (D35)", () => {
+  assert.deepEqual(css.match(/!important|:has\(|(?<![\w-])column(?:s|-count|-width)\s*:|display\s*:\s*contents/g) ?? [], []);
+});

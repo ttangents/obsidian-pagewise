@@ -52,6 +52,36 @@ export interface MeasuredChild {
   placeholder: boolean;
 }
 
+export interface SheetItem extends MeasuredChild {
+  spacer: boolean;
+}
+
+export function withoutSpacers(items: readonly SheetItem[], contentTop: number): MeasuredChild[] {
+  const natural: MeasuredChild[] = [];
+  let shift = 0;
+  let blockBottom = contentTop;
+  let spacersTop: number | null = null;
+  let spacersBottom = contentTop;
+  for (const { top, height, placeholder, spacer } of items) {
+    if (spacer) {
+      spacersTop ??= top;
+      spacersBottom = top + height;
+      continue;
+    }
+    if (height > 0) {
+      if (spacersTop !== null) shift += top - blockBottom - collapsedMargin(spacersTop - blockBottom, top - spacersBottom);
+      spacersTop = null;
+      blockBottom = top + height;
+    }
+    natural.push({ top: top - shift, height, placeholder });
+  }
+  return natural;
+}
+
+function collapsedMargin(above: number, below: number): number {
+  return Math.max(0, above, below) + Math.min(0, above, below);
+}
+
 export function layoutBlocks(children: readonly MeasuredChild[], contentTop: number): { indexes: number[]; blocks: BlockGeometry[] } {
   let origin = contentTop;
   const indexes: number[] = [];

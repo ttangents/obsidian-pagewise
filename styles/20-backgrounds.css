@@ -11,8 +11,7 @@
   --pagewise-veil: var(--pagewise-veil-dark);
 }
 
-.pagewise-active[data-pagewise-pattern] .markdown-preview-view,
-.pagewise-active[data-pagewise-pattern] .markdown-source-view.mod-cm6 > .cm-editor > .cm-scroller,
+.workspace-leaf-content[data-type="markdown"].pagewise-active[data-pagewise-pattern] > .view-content,
 .pagewise-active[data-pagewise-pattern] .pagewise-break::after,
 .pagewise-swatch[data-pagewise-pattern] {
   --pagewise-veil-color: color-mix(in srgb, var(--pagewise-ground) var(--pagewise-veil, 100%), transparent);
@@ -23,10 +22,15 @@
   background-repeat: repeat;
 }
 
-.pagewise-active[data-pagewise-pattern] .markdown-preview-view,
-.pagewise-active[data-pagewise-pattern] .markdown-source-view.mod-cm6 > .cm-editor > .cm-scroller,
-.pagewise-active[data-pagewise-pattern] .pagewise-break::after {
-  background-attachment: fixed;
+.workspace-leaf-content[data-type="markdown"].pagewise-active[data-pagewise-pattern] > .view-content {
+  background-color: var(--pagewise-ground);
+}
+
+.workspace-leaf-content[data-type="markdown"].pagewise-active[data-pagewise-pattern] :is(.markdown-reading-view, .markdown-preview-view),
+.workspace-leaf-content[data-type="markdown"].pagewise-active[data-pagewise-pattern] .markdown-source-view.mod-cm6,
+.workspace-leaf-content[data-type="markdown"].pagewise-active[data-pagewise-pattern] .markdown-source-view.mod-cm6 > .cm-editor,
+.workspace-leaf-content[data-type="markdown"].pagewise-active[data-pagewise-pattern] .markdown-source-view.mod-cm6 > .cm-editor > .cm-scroller {
+  background: transparent;
 }
 
 .pagewise-active[data-pagewise-pattern] .pagewise-break::after {
@@ -41,7 +45,6 @@
   background-size: calc(100% - 14px) 1px, calc(100% - 14px) 1px, auto, 400px auto;
   background-position: 7px 0, 7px 100%, 0 0, 0 0;
   background-repeat: no-repeat, no-repeat, repeat, repeat;
-  background-attachment: scroll, scroll, fixed, fixed;
 }
 
 .pagewise-toolbar {

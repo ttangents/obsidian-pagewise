@@ -44,6 +44,10 @@
   --file-line-width: calc(var(--pagewise-page-width) - var(--pagewise-margin) * 2);
 }
 
+.workspace-leaf-content[data-type="markdown"].pagewise-active .markdown-preview-view .markdown-preview-sizer.pagewise-unbroken {
+  padding-bottom: var(--pagewise-margin);
+}
+
 .workspace-leaf-content[data-type="markdown"].pagewise-active .markdown-preview-view .metadata-container,
 .workspace-leaf-content[data-type="markdown"].pagewise-active .markdown-source-view.mod-cm6 .metadata-container {
   background: transparent;
