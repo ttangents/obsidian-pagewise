@@ -44,6 +44,8 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
       propertiesShown: (view) => this.propertiesSidebar.isShownFor(view.file),
       background: () => this.homeCards.selected(this.settings.background),
       setBackground: (id) => void this.updateSettings({ background: id }),
+      matchesHomeCards: () => this.settings.matchHomeCards === true,
+      setMatchHomeCards: (on) => void this.updateSettings({ matchHomeCards: on ? true : undefined }),
       backgrounds: () => ({ status: this.homeCards.status, backgrounds: this.homeCards.list() }),
       commandName: (id) => this.commandName(id),
       runCommand: (id) => executeCommand(this.app, id),
@@ -164,7 +166,7 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
   private syncBackground(): void {
     const pattern = this.homeCards.find(this.settings.background);
     markdownViews(this.app).forEach((view) => {
-      showPattern(view.containerEl, this.controller.isPaginated(view) ? pattern : null);
+      showPattern(view.containerEl, this.controller.isPaginated(view) ? pattern : null, this.settings.matchHomeCards);
     });
   }
 

@@ -6,12 +6,14 @@ import type { PartnerStatus } from "../partners/homeCards";
 export interface BackgroundChoice {
   current(): string;
   choose(id: string): void;
+  matches(): boolean;
+  setMatch(on: boolean): void;
   offered(): { status: PartnerStatus; backgrounds: readonly Background[] };
 }
 
 export class BackgroundPalette {
   private panel: HTMLElement | null = null;
-  private items: { id: string; button: HTMLElement }[] = [];
+  private items: { id: string; button: HTMLElement; face: HTMLElement; background: Background | null }[] = [];
   private readonly onPointerDown = (event: PointerEvent) => {
     const target = event.target as Node | null;
     if (!this.panel || !target) return;
@@ -56,12 +58,13 @@ export class BackgroundPalette {
       this.items = choices.map(({ id, label, background }) => {
         const button = grid.createEl("button", { cls: "pagewise-swatch-item", attr: { type: "button", role: "radio" } });
         const face = button.createDiv({ cls: "pagewise-swatch" });
-        showPattern(face, background);
         button.createDiv({ cls: "pagewise-swatch-label", text: label });
         setTooltip(button, label);
         button.addEventListener("click", () => this.pick(id));
-        return { id, button };
+        return { id, button, face, background };
       });
+      this.preview(this.choice.matches());
+      this.addMatchOption(panel);
     }
     this.panel = panel;
     this.paint();
@@ -95,6 +98,22 @@ export class BackgroundPalette {
       const on = id === current;
       button.setAttribute("aria-checked", String(on));
       button.tabIndex = on ? 0 : -1;
+    });
+  }
+
+  private preview(matchHomeCards: boolean): void {
+    this.items.forEach(({ face, background }) => showPattern(face, background, matchHomeCards));
+  }
+
+  private addMatchOption(panel: HTMLElement): void {
+    const label = panel.createEl("label", { cls: "pagewise-palette-match" });
+    const box = label.createEl("input", { attr: { type: "checkbox" } });
+    box.checked = this.choice.matches();
+    label.createSpan({ text: "Match Home Cards" });
+    setTooltip(label, "Show patterns as strongly as Home Cards does, on the note background color");
+    box.addEventListener("change", () => {
+      this.choice.setMatch(box.checked);
+      this.preview(box.checked);
     });
   }
 

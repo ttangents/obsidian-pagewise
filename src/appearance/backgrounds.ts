@@ -2,12 +2,15 @@ export const PLAIN = "plain";
 
 export const PATTERN_ATTRIBUTE = "data-pagewise-pattern";
 
+export const MATCH_ATTRIBUTE = "data-pagewise-match";
+
 export interface Background {
   id: string;
   label: string;
   ids: string[];
   tiles: { light: string; dark: string };
   veil: { light: number; dark: number };
+  homeCardsVeil: { light: number; dark: number };
 }
 
 export const INK_SHARE = 0.6;
@@ -61,5 +64,6 @@ function readBackground(entry: unknown): Background | null {
     ids,
     tiles: { light, dark },
     veil: { light: pagewiseVeil(veilLight), dark: pagewiseVeil(veilDark) },
+    homeCardsVeil: { light: veilLight, dark: veilDark },
   };
 }

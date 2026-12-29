@@ -28,6 +28,8 @@ export interface ToolbarActions extends CommandRunner {
   propertiesShown(view: MarkdownView): boolean;
   background(): string;
   setBackground(id: string): void;
+  matchesHomeCards(): boolean;
+  setMatchHomeCards(on: boolean): void;
   backgrounds(): { status: PartnerStatus; backgrounds: readonly Background[] };
   commandName(commandId: string): string | null;
   openSettings(): void;
@@ -243,6 +245,8 @@ class PaneToolbar {
       {
         current: () => this.actions.background(),
         choose: (id) => this.actions.setBackground(id),
+        matches: () => this.actions.matchesHomeCards(),
+        setMatch: (on) => this.actions.setMatchHomeCards(on),
         offered: () => this.actions.backgrounds(),
       },
       () => this.focusShowing(backgroundButton)

@@ -61,3 +61,12 @@ test("no scrolling pane carries a background fixed to the window, which repaints
 test("the stylesheet uses nothing the community directory's CSS lint flags (D35)", () => {
   assert.deepEqual(css.match(/!important|:has\(|(?<![\w-])column(?:s|-count|-width)\s*:|display\s*:\s*contents/g) ?? [], []);
 });
+
+test("cards, chips, focus rings and motion take their values from the theme, as Home Cards does (D47)", () => {
+  const rules = css.replace(/\/\*[^]*?\*\//g, "");
+  assert.deepEqual(rules.match(/border-radius:\s*[1-9][\d.]*px/g) ?? [], [], "radii come from --radius-s and --radius-m");
+  assert.ok(!rules.includes("--background-modifier-border-focus"), "focus rings use --interactive-accent");
+  assert.deepEqual(rules.match(/transition:[^;]*\d+ms[^;]*/g) ?? [], [], "transitions use Obsidian's motion tokens");
+  assert.match(rules, /--pagewise-radius-card: var\(--radius-m\)/);
+  assert.match(rules, /--pagewise-radius-mark: var\(--radius-s\)/);
+});

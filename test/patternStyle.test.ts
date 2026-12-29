@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import type { Background } from "../src/appearance/backgrounds";
-import { PATTERN_PROPERTIES, showPattern } from "../src/appearance/patternStyle";
+import { MATCH_ATTRIBUTE, PATTERN_PROPERTIES, showPattern } from "../src/appearance/patternStyle";
 
 function fakeElement() {
   const attributes = new Map<string, string>();
@@ -21,6 +21,7 @@ function fakeElement() {
         removeProperty: (name: string) => void properties.delete(name),
       },
     } as unknown as HTMLElement,
+    attributes,
     properties,
     writes: () => writes,
   };
@@ -32,6 +33,7 @@ const scallop: Background = {
   ids: ["custom-l", "custom-d"],
   tiles: { light: "app://x/l.webp", dark: "app://x/l.webp" },
   veil: { light: 0.9, dark: 0.9 },
+  homeCardsVeil: { light: 0.8, dark: 0.7 },
 };
 
 test("a repeat call for the same pattern writes nothing", () => {
@@ -54,4 +56,31 @@ test("a pattern whose dark tile or veils changed is painted again, though its id
     showPattern(pane.el, next);
     assert.equal(pane.properties.get(property), value, what);
   }
+});
+
+test("matching Home Cards paints its own veils and marks the element, and turning it off restores Pagewise's", () => {
+  const pane = fakeElement();
+  showPattern(pane.el, scallop, true);
+  assert.equal(pane.properties.get(PATTERN_PROPERTIES.veilLight), "80.0%");
+  assert.equal(pane.properties.get(PATTERN_PROPERTIES.veilDark), "70.0%");
+  assert.ok(pane.attributes.has(MATCH_ATTRIBUTE));
+  showPattern(pane.el, scallop);
+  assert.equal(pane.properties.get(PATTERN_PROPERTIES.veilLight), "90.0%");
+  assert.ok(!pane.attributes.has(MATCH_ATTRIBUTE));
+});
+
+test("a pattern whose two veils are equal is still marked when the match turns on", () => {
+  const pane = fakeElement();
+  const even = { ...scallop, homeCardsVeil: scallop.veil };
+  showPattern(pane.el, even);
+  showPattern(pane.el, even, true);
+  assert.ok(pane.attributes.has(MATCH_ATTRIBUTE));
+});
+
+test("the plain canvas carries no match mark", () => {
+  const pane = fakeElement();
+  showPattern(pane.el, scallop, true);
+  showPattern(pane.el, null, true);
+  assert.equal(pane.attributes.size, 0);
+  assert.equal(pane.properties.size, 0);
 });

@@ -26,6 +26,7 @@ export interface PagewiseSettings {
   propertiesMode: PropertiesMode;
   calloutStyle: CalloutStyle;
   background: string;
+  matchHomeCards?: true;
   toolbarScope: ToolbarScope;
   hiddenControls: string[];
   commandButtons: CommandButton[];
@@ -61,6 +62,7 @@ export function normalizeSettings(raw: unknown): PagewiseSettings {
     propertiesMode: oneOf(data.propertiesMode, ["sidebar", "collapse", "none"], d.propertiesMode),
     calloutStyle: oneOf(data.calloutStyle, ["cards", "theme"], d.calloutStyle),
     background: typeof data.background === "string" && data.background !== "" && data.background.length <= MAX_ID_LENGTH ? data.background : d.background,
+    ...(data.matchHomeCards === true ? { matchHomeCards: true as const } : {}),
     toolbarScope: oneOf(data.toolbarScope, ["paginated", "all"], d.toolbarScope),
     hiddenControls: idList(data.hiddenControls),
     commandButtons: commandButtons(data.commandButtons),

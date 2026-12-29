@@ -4,26 +4,28 @@
 .pagewise-swatch[data-pagewise-pattern] {
   --pagewise-tile: var(--pagewise-pattern-light);
   --pagewise-veil: var(--pagewise-veil-light);
+  --pagewise-pattern-ground: var(--pagewise-ground);
 }
 .theme-dark .pagewise-active[data-pagewise-pattern],
 .theme-dark .pagewise-swatch[data-pagewise-pattern] {
   --pagewise-tile: var(--pagewise-pattern-dark);
   --pagewise-veil: var(--pagewise-veil-dark);
 }
+.pagewise-active[data-pagewise-pattern][data-pagewise-match],
+.pagewise-swatch[data-pagewise-pattern][data-pagewise-match] {
+  --pagewise-pattern-ground: var(--background-primary);
+}
 
 .workspace-leaf-content[data-type="markdown"].pagewise-active[data-pagewise-pattern] > .view-content,
 .pagewise-active[data-pagewise-pattern] .pagewise-break::after,
 .pagewise-swatch[data-pagewise-pattern] {
-  --pagewise-veil-color: color-mix(in srgb, var(--pagewise-ground) var(--pagewise-veil, 100%), transparent);
+  --pagewise-veil-color: color-mix(in srgb, var(--pagewise-pattern-ground) var(--pagewise-veil, 100%), transparent);
+  background-color: var(--pagewise-pattern-ground);
   background-image:
     linear-gradient(var(--pagewise-veil-color), var(--pagewise-veil-color)),
     var(--pagewise-tile);
   background-size: auto, 400px auto;
   background-repeat: repeat;
-}
-
-.workspace-leaf-content[data-type="markdown"].pagewise-active[data-pagewise-pattern] > .view-content {
-  background-color: var(--pagewise-ground);
 }
 
 .workspace-leaf-content[data-type="markdown"].pagewise-active[data-pagewise-pattern] :is(.markdown-reading-view, .markdown-preview-view),
@@ -68,10 +70,10 @@
 
 .pagewise-palette .pagewise-swatches {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 80px);
-  width: calc(80px * 4 + var(--size-4-2) * 3);
+  grid-template-columns: repeat(auto-fill, 112px);
+  width: calc(112px * 4 + var(--size-4-3) * 3);
   max-width: 100%;
-  gap: var(--size-4-3) var(--size-4-2);
+  gap: var(--size-4-3);
 }
 
 .pagewise-palette button.pagewise-swatch-item {
@@ -91,16 +93,17 @@
 }
 
 .pagewise-swatch {
-  width: 72px;
-  height: 48px;
-  border-radius: var(--radius-s);
+  box-sizing: border-box;
+  width: 108px;
+  height: 72px;
+  border-radius: var(--radius-m);
   border: var(--border-width, 1px) solid var(--background-modifier-border);
   background-color: var(--pagewise-ground);
   background-position: center;
 }
 
 .pagewise-swatch[data-pagewise-pattern] {
-  background-size: auto, 160px auto;
+  background-size: auto, 200px auto;
 }
 
 .pagewise-palette .pagewise-swatch-item:hover .pagewise-swatch {
@@ -112,7 +115,7 @@
 }
 
 .pagewise-palette .pagewise-swatch-item:focus-visible {
-  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+  box-shadow: 0 0 0 2px var(--interactive-accent);
 }
 
 .pagewise-swatch-label {
@@ -125,8 +128,18 @@
 }
 
 .pagewise-palette .pagewise-swatch-item[aria-checked="true"] .pagewise-swatch-label {
-  color: var(--text-normal);
+  color: var(--text-accent);
   font-weight: var(--font-semibold);
+}
+
+.pagewise-palette .pagewise-palette-match {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  width: fit-content;
+  margin-top: var(--size-4-3);
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
 }
 
 .pagewise-palette .pagewise-palette-note {

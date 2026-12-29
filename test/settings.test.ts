@@ -70,3 +70,10 @@ test("callouts default to Pagewise cards, and only cards or theme are kept", () 
   assert.equal(normalizeSettings({ calloutStyle: "theme" }).calloutStyle, "theme");
   assert.equal(normalizeSettings({ calloutStyle: "boxes" }).calloutStyle, "cards");
 });
+
+test("matching Home Cards is stored only while it is on", () => {
+  assert.equal(normalizeSettings({ matchHomeCards: true }).matchHomeCards, true);
+  for (const off of [{}, { matchHomeCards: false }, { matchHomeCards: "yes" }]) {
+    assert.ok(!("matchHomeCards" in normalizeSettings(off)));
+  }
+});

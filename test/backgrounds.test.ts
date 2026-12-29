@@ -65,3 +65,7 @@ test("version 2's ids are read, the entry's own id first; bad ids cost only them
   assert.deepEqual(odd.ids, ["custom-o", "custom-p"], "own id first, then each valid id once");
   assert.deepEqual(readBackgrounds([entry({ ids: "custom-d" })])[0]?.ids, ["leaves"], "ids that are not a list are ignored");
 });
+
+test("Home Cards' own veil is kept beside Pagewise's, for a canvas that matches it", () => {
+  assert.deepEqual(readBackgrounds([entry()])[0]?.homeCardsVeil, { light: 0.9, dark: 0.85 });
+});
