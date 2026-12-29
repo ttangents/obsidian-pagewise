@@ -39,6 +39,7 @@ case "${1:-}" in
   test)  npm test ;;
   check)
     run lint npm run --silent lint
+    run no-comments node scripts/no-comments.mjs
     run styles-size check_size styles.css 153600
     run bundle-size check_size main.js 307200
     run versions check_versions
