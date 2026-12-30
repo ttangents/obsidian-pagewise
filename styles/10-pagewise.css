@@ -13,7 +13,6 @@
   --pagewise-card-bg: var(--pagewise-style-card, color-mix(in srgb, var(--background-primary), var(--text-normal) 2.5%));
   --pagewise-radius-card: var(--radius-m);
   --pagewise-radius-mark: var(--radius-s);
-  --pagewise-break-height: calc(var(--pagewise-margin) * 2 + var(--pagewise-gap));
 }
 
 .theme-dark .workspace-leaf-content[data-type="markdown"].pagewise-active {
@@ -91,8 +90,8 @@
   position: absolute;
   left: calc(var(--pagewise-margin) * -1);
   right: calc(var(--pagewise-margin) * -1);
-  bottom: 0;
-  height: var(--pagewise-break-height);
+  bottom: var(--pagewise-margin);
+  height: var(--pagewise-gap);
   background-color: var(--pagewise-ground);
   box-shadow:
     inset 0 1px 0 var(--pagewise-edge),

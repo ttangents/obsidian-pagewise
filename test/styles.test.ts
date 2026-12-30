@@ -70,3 +70,24 @@ test("cards, chips, focus rings and motion take their values from the theme, as 
   assert.match(rules, /--pagewise-radius-card: var\(--radius-m\)/);
   assert.match(rules, /--pagewise-radius-mark: var\(--radius-s\)/);
 });
+
+function declared(selector: string, property: string): string[] {
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, prelude]) => splitList(prelude.trim()).some((part) => part.endsWith(selector)))
+    .flatMap(([, , body]) => body.split(";"))
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith(`${property}:`))
+    .map((line) => line.slice(property.length + 1).trim());
+}
+
+test("the band at a page break covers only the gap, leaving both sheets' margins and the page number in view", () => {
+  const band = ".pagewise-break::after";
+  assert.deepEqual(declared(band, "height"), ["var(--pagewise-gap)"], "plain and patterned bands are one gap tall");
+  assert.deepEqual(declared(band, "bottom"), ["var(--pagewise-margin)"], "the next sheet keeps its top margin below the band");
+  assert.deepEqual([...declared(band, "top"), ...declared(band, "inset")], []);
+  assert.deepEqual(
+    declared(".pagewise-break[data-page]::before", "bottom"),
+    ["calc(var(--pagewise-gap) + var(--pagewise-margin) * 1.5)"],
+    "the number sits halfway up the margin above the band"
+  );
+});
