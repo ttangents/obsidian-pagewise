@@ -2,6 +2,26 @@
 
 What's new in each release of Pagewise. The newest release comes first.
 
+## 0.42.0
+
+Proper margins and a number on every page, a lighter touch on long notes, and a closer match with Home Cards.
+
+### New
+
+- The Background palette has a "Match Home Cards" option. Turn it on and patterns show as strongly behind your pages as they do in Home Cards, on the same background color. You still choose the pattern yourself.
+
+### Improved
+
+- Pagewise does less work while you read and write. It lays out only the Reading view panes you can see, and it measures each note once per layout instead of twice.
+- A very long note, with more than 1,500 paragraphs, headings, lists and other blocks, now shows as one long sheet without page breaks or page numbers.
+- Callouts and linked mentions follow your theme's corner rounding, soft shadows and heading style, just as Home Cards does. A linked mention card lifts slightly when you point at it.
+- Notes linked from properties now show as small tinted labels, without a box around them.
+- The Background palette shows larger previews.
+
+### Fixed
+
+- Every page now shows its number and keeps its full margins at a page break. The space between pages used to cover the bottom of one page and the top of the next, so only the last page showed a number and text began right at the edge of the sheet.
+
 ## 0.41.0
 
 Background pictures that change with your theme.
