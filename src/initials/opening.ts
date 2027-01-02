@@ -20,7 +20,9 @@ const DATE = new RegExp(
   "i"
 );
 const DATED = /^(?:(?:last )?(?:updated|published|posted|written|created|modified|revised)|date)(?: on)?:? /i;
-const CREDIT = /^(?:(?:written|posted|published|edited) )?by:? \p{Lu}[^.!?]*$/iu;
+const NAME = "\\p{Lu}[\\p{L}\\p{M}.'’-]*";
+const JOINER = "(?:and|&|with|de|del|della|van|von|der|den|di|da|la|le|al|bin|of)";
+const CREDIT = new RegExp(`^(?:(?:[Ww]ritten|[Pp]osted|[Pp]ublished|[Ee]dited) )?[Bb]y:? ${NAME}(?:,? (?:${JOINER} )*${NAME})*(?:(?:,| on| [|·•–—-]) .+)?$`, "u");
 const LABEL = /^(?:[^\s:]+ ){0,2}[^\s:]+:(?:\s|$)/u;
 const SPEAKER = /^(?:\S+ ){1,4}[([]?\d{1,2}:\d{2}(?::\d{2})?[)\]]?(?:\s|$)/u;
 const CAPITAL = /^\p{Lu}/u;

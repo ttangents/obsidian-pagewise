@@ -15,6 +15,7 @@ export class NoteFonts {
   private readonly saved = new Map<string, readonly SavedFace[]>();
   private readonly added = new Map<Document, Map<string, FontFace[]>>();
   private readonly styled = new Set<HTMLElement>();
+  private disposed = false;
   private choice: FontChoice = { title: "", headings: "" };
 
   constructor(
@@ -29,6 +30,7 @@ export class NoteFonts {
     for (const family of wanted) {
       if (this.saved.has(family)) continue;
       const faces = await this.load(family);
+      if (this.disposed) return;
       if (faces && (this.choice.title === family || this.choice.headings === family)) this.saved.set(family, faces);
     }
     this.onChange();
@@ -41,6 +43,8 @@ export class NoteFonts {
 
   sync(panes: readonly HTMLElement[]): void {
     const current = new Set(panes);
+    const documents = new Set(panes.map((pane) => pane.ownerDocument));
+    [...this.added.keys()].filter((doc) => !documents.has(doc)).forEach((doc) => this.release(doc));
     this.styled.forEach((pane) => {
       if (!current.has(pane)) this.unstyle(pane);
     });
@@ -53,6 +57,7 @@ export class NoteFonts {
   }
 
   dispose(): void {
+    this.disposed = true;
     [...this.styled].forEach((pane) => this.unstyle(pane));
     [...this.saved.keys()].forEach((family) => this.forget(family));
     this.added.clear();
@@ -84,6 +89,11 @@ export class NoteFonts {
       families.get(family)?.forEach((face) => doc.fonts.delete(face));
       families.delete(family);
     });
+  }
+
+  private release(doc: Document): void {
+    this.added.get(doc)?.forEach((faces) => faces.forEach((face) => doc.fonts.delete(face)));
+    this.added.delete(doc);
   }
 
   private unstyle(pane: HTMLElement): void {

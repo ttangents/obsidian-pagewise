@@ -5,7 +5,8 @@ import { ToolbarRegistry, createApi } from "./toolbar/extensionRegistry";
 import { PaginationController } from "./pagination/controller";
 import { PropertiesSidebar } from "./properties/propertiesSidebar";
 import { normalizeSettings, type PagewiseSettings } from "./settings";
-import { PagewiseSettingTab, type FontSetting, type SettingsHost } from "./settingsTab";
+import { PagewiseSettingTab, type SettingsHost } from "./settingsTab";
+import { FontChooser, type FontSetting } from "./fonts/fontChooser";
 import { FontStore } from "./fonts/fontStore";
 import { NoteFonts, type FontState } from "./fonts/noteFonts";
 import { NoteInitials } from "./initials/noteInitials";
@@ -33,12 +34,34 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
   private readonly announcer = new ApiAnnouncer(this.app.workspace, this.api);
   private readonly homeCards = new HomeCardsBackgrounds(this.app.workspace, () => this.backgroundsChanged());
   private readonly fontStore = new FontStore(
-    this.app.vault.adapter,
+    {
+      exists: (path) => this.app.vault.adapter.exists(path),
+      mkdir: (path) => this.app.vault.adapter.mkdir(path),
+      read: (path) => this.app.vault.adapter.read(path),
+      write: (path, text) => this.app.vault.adapter.write(path, text),
+      remove: (path) => this.app.vault.adapter.remove(path),
+      size: async (path) => (await this.app.vault.adapter.stat(path))?.size ?? 0,
+    },
     `${this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`}/fonts`,
     async (url) => requestUrl({ url, headers: { "User-Agent": PLAIN_USER_AGENT }, throw: false }),
     { encode: arrayBufferToBase64, decode: base64ToArrayBuffer }
   );
   private readonly fonts = new NoteFonts((family) => this.fontStore.load(family), () => this.fontsChanged());
+  private readonly fontChooser = new FontChooser({
+    current: () => [this.settings.titleFont ?? "", this.settings.headingFont ?? ""],
+    download: (family) => this.fontStore.download(family),
+    remove: (family) => this.fontStore.remove(family),
+    apply: async (setting, family) => {
+      await this.updateSettings({ [setting]: family === "" ? undefined : family });
+      await this.loadFonts();
+    },
+    announce: (family) => {
+      const notice = new Notice(`Getting ${family} from Google Fonts…`, 0);
+      return () => notice.hide();
+    },
+    explain: (family, result) =>
+      void new Notice(result === "unknown" ? `Google Fonts has no font named ${family}.` : `Pagewise couldn't download ${family}. Check your connection, then try again.`),
+  });
   private readonly fontsChanged = debounce(() => {
     this.syncFonts();
     this.controller.requestLayout();
@@ -100,6 +123,7 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
     this.rebuildForExtensions.cancel();
     this.backgroundsChanged.cancel();
     this.fontsChanged.cancel();
+    this.fontChooser.dispose();
     this.fonts.dispose();
     this.homeCards.dispose();
     this.controller.dispose();
@@ -129,23 +153,8 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
     return this.fonts.state(family);
   }
 
-  async chooseFont(setting: FontSetting, family: string): Promise<void> {
-    if (family !== "") {
-      const notice = new Notice(`Getting ${family} from Google Fonts…`, 0);
-      const result = await this.fontStore.download(family);
-      notice.hide();
-      if (result === "unknown") {
-        new Notice(`Google Fonts has no font named ${family}.`);
-        return;
-      }
-      if (result === "failed") {
-        new Notice(`Pagewise couldn't download ${family}. Check your connection, then try again.`);
-        return;
-      }
-    }
-    await this.updateSettings({ [setting]: family === "" ? undefined : family });
-    await this.loadFonts();
-    await this.fontStore.keepOnly([this.settings.titleFont ?? "", this.settings.headingFont ?? ""]);
+  chooseFont(setting: FontSetting, family: string): Promise<void> {
+    return this.fontChooser.choose(setting, family);
   }
 
   private loadFonts(): Promise<void> {

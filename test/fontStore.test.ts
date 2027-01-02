@@ -10,6 +10,7 @@ const file = (arrayBuffer = TRUETYPE) => ({ status: 200, text: "", arrayBuffer }
 
 function setup(answer: (url: string) => FontResponse | Error) {
   const disk = new Map<string, string>();
+  const sizes = new Map<string, number>();
   const asked: string[] = [];
   const files: FontFiles = {
     exists: async (path) => disk.has(path) || [...disk.keys()].some((key) => key.startsWith(`${path}/`)),
@@ -17,7 +18,7 @@ function setup(answer: (url: string) => FontResponse | Error) {
     read: async (path) => disk.get(path) ?? assert.fail(`no ${path}`),
     write: async (path, text) => void disk.set(path, text),
     remove: async (path) => void disk.delete(path),
-    list: async (path) => ({ files: [...disk.keys()].filter((key) => key.startsWith(`${path}/`)) }),
+    size: async (path) => sizes.get(path) ?? disk.get(path)?.length ?? 0,
   };
   const request = async (url: string) => {
     asked.push(url);
@@ -26,7 +27,7 @@ function setup(answer: (url: string) => FontResponse | Error) {
     return response;
   };
   const codec = { encode: (data: ArrayBuffer) => Buffer.from(data).toString("base64"), decode: (text: string) => Uint8Array.from(Buffer.from(text, "base64")).buffer };
-  return { store: new FontStore(files, "plugins/pagewise/fonts", request, codec), disk, asked };
+  return { store: new FontStore(files, "plugins/pagewise/fonts", request, codec), disk, asked, sizes };
 }
 
 test("a font is fetched once, saved, and read back without the network", async () => {
@@ -93,10 +94,21 @@ test("a damaged saved file counts as missing and is fetched again", async () => 
   assert.equal(asked.length, 2);
 });
 
-test("only the fonts in use are kept", async () => {
+test("removing a font deletes its own file and nothing else", async () => {
   const { store, disk } = setup((url) => (url === FILE ? file() : sheet()));
   await store.download("Cardo");
   await store.download("Crimson Text");
-  await store.keepOnly(["Crimson Text", ""]);
-  assert.deepEqual([...disk.keys()], ["plugins/pagewise/fonts/crimson-text.json"]);
+  disk.set("plugins/pagewise/fonts/catalog.json", "{}");
+  await store.remove("Cardo");
+  await store.remove("../../data");
+  await store.remove("Never Saved");
+  assert.deepEqual([...disk.keys()], ["plugins/pagewise/fonts/crimson-text.json", "plugins/pagewise/fonts/catalog.json"]);
+});
+
+test("a saved file far larger than any font is not read", async () => {
+  const { store, disk, sizes } = setup((url) => (url === FILE ? file() : sheet()));
+  await store.download("Cardo");
+  const [path] = disk.keys();
+  sizes.set(path, 50 * 1024 * 1024);
+  assert.equal(await store.load("Cardo"), null);
 });

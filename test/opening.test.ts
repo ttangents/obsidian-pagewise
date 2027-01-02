@@ -26,7 +26,7 @@ test("an italic subtitle and up to three byline or date lines are passed over", 
 });
 
 test("a date is a byline in the ways people write one", () => {
-  for (const text of ["3 March 2026", "March 3, 2026", "Tuesday, 3 March 2026", "3/3/2026", "Written by Ada Lovelace", "Last updated: 2026-03-03", "Date: 3 March 2026"]) {
+  for (const text of ["3 March 2026", "March 3, 2026", "Tuesday, 3 March 2026", "3/3/2026", "Written by Ada Lovelace", "by J. R. R. Tolkien", "By Ada Lovelace and Simone de Beauvoir", "By Ada Lovelace, 3 March 2026", "By Ada Lovelace | Analyst", "By Ada Lovelace on 3 March 2026", "Last updated: 2026-03-03", "Date: 3 March 2026"]) {
     assert.deepEqual(found(prose(text, 1), prose()), { index: 1, letter: "M" }, text);
   }
 });
@@ -34,6 +34,7 @@ test("a date is a byline in the ways people write one", () => {
 test("prose that only begins like a byline is prose", () => {
   const text = "By the time the second pilot finished, the team had spent its budget and had nothing to show for a year of work.";
   assert.deepEqual(found(prose(text)), { index: 0, letter: "B" });
+  for (const short of ["By noon we were home", "By Monday we were home", "By Ada we mean the language"]) assert.equal(found(prose(short, 1), prose()), null, short);
 });
 
 test("a list, table, code block or embed first means no initial", () => {

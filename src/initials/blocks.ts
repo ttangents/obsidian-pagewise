@@ -38,7 +38,8 @@ function readParagraph(paragraph: HTMLElement): OpeningElement {
   const text = collapse(paragraph.textContent);
   const embeds = Array.from(paragraph.querySelectorAll(`${DOM.picture}, ${DOM.anyEmbed}`));
   if (text === "" || embeds.some((embed) => !isPicture(embed) && startsWith(paragraph, embed))) {
-    const passed = embeds.every(isPicture) && !paragraph.querySelector(".math, video, audio, iframe, canvas");
+    const drawn = Array.from(paragraph.querySelectorAll("div, .math, video, audio, iframe, canvas"));
+    const passed = embeds.every(isPicture) && drawn.every(isPicture);
     return { paragraph: null, block: block(passed ? "pass" : "stop") };
   }
   const only = paragraph.childElementCount === 1 ? paragraph.firstElementChild : null;

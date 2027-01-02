@@ -17,7 +17,7 @@ export interface FontFiles {
   read(path: string): Promise<string>;
   write(path: string, text: string): Promise<void>;
   remove(path: string): Promise<void>;
-  list(path: string): Promise<{ files: string[] }>;
+  size(path: string): Promise<number>;
 }
 
 export interface FontCodec {
@@ -29,6 +29,7 @@ export type DownloadResult = "saved" | "unknown" | "failed";
 
 const BOLD = 700;
 const MAX_TOTAL_BYTES = 30 * 1024 * 1024;
+const MAX_SAVED_BYTES = 42 * 1024 * 1024;
 const SIGNATURES = new Set(["00010000", "4f54544f", "74727565", "774f4632", "774f4646"]);
 
 export class FontStore {
@@ -43,6 +44,7 @@ export class FontStore {
     try {
       const path = this.pathOf(family);
       if (!isFamilyName(family) || !(await this.files.exists(path))) return null;
+      if ((await this.files.size(path)) > MAX_SAVED_BYTES) return null;
       return this.parse(await this.files.read(path));
     } catch {
       return null;
@@ -73,11 +75,9 @@ export class FontStore {
     }
   }
 
-  async keepOnly(families: readonly string[]): Promise<void> {
-    if (!(await this.files.exists(this.folder))) return;
-    const kept = new Set(families.filter(isFamilyName).map((family) => this.pathOf(family)));
-    const { files } = await this.files.list(this.folder);
-    for (const path of files) if (path.endsWith(".json") && !kept.has(path)) await this.files.remove(path);
+  async remove(family: string): Promise<void> {
+    const path = this.pathOf(family);
+    if (isFamilyName(family) && (await this.files.exists(path))) await this.files.remove(path);
   }
 
   private async save(family: string, faces: readonly SavedFace[]): Promise<void> {

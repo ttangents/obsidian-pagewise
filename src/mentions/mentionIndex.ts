@@ -97,8 +97,12 @@ export function passageMarkdown(text: string, passage: Passage): string {
   return withoutEmbeds(markdown);
 }
 
+const HARMLESS_TAG = String.raw`(?!br\s*\/?>|[a-z][a-z0-9+.-]*:[^\s<>]*>)`;
+const TAG_WITH_ATTRIBUTES = new RegExp(String.raw`<${HARMLESS_TAG}[a-z][a-z0-9-]*[\s/](?:"[^"]*"|'[^']*'|[^"'>])*>`, "gi");
+const LEFTOVER_TAG = new RegExp(String.raw`<(?=style)|<(?=${HARMLESS_TAG}[a-z][^\s/>]*[\s/])`, "gi");
+
 export function withoutEmbeds(markdown: string): string {
-  return markdown.replace(/!\[\[/g, "[[").replace(/!\[([^\]\n]*)\]\(/g, "[$1](");
+  return markdown.replace(/!\[/g, "[").replace(TAG_WITH_ATTRIBUTES, "").replace(LEFTOVER_TAG, "< ");
 }
 
 export function displayNames(paths: readonly string[]): Map<string, string> {

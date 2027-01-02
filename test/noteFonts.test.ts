@@ -55,10 +55,23 @@ test("a pane that stops being paginated, a dropped font and an unload all undo t
   fonts.sync(els(first, second));
   fonts.sync(els(second));
   assert.equal(first.vars.size, 0);
+  assert.equal(first.ownerDocument.fonts.size, 0, "a window without a paginated pane lets its fonts go");
   await fonts.choose({ title: "Fraunces", headings: "" });
   fonts.sync(els(second));
   assert.deepEqual([...second.vars.keys()], ["--inline-title-font"]);
   assert.deepEqual([...second.ownerDocument.fonts].map((face) => (face as { family: string }).family), ["Pagewise Fraunces"]);
   fonts.dispose();
   assert.equal(second.vars.size + second.ownerDocument.fonts.size, 0);
+});
+
+test("a font that finishes loading after an unload changes nothing", async () => {
+  let finish = () => {};
+  let changes = 0;
+  const fonts = new NoteFonts(() => new Promise((resolve) => (finish = () => resolve([{ range: null, data: new ArrayBuffer(12) }]))), () => void changes++);
+  const choosing = fonts.choose({ title: "Cardo", headings: "" });
+  fonts.dispose();
+  finish();
+  await choosing;
+  assert.equal(changes, 0);
+  assert.equal(fonts.state("Cardo"), "missing");
 });

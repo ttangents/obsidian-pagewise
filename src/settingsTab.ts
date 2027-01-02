@@ -2,11 +2,10 @@ import { App, FuzzySuggestModal, getIcon, PluginSettingTab, setIcon, type Plugin
 import type { PaletteCommand } from "./obsidianInternals";
 import { PAGE_SIZES } from "./pagination/pageSizes";
 import { FontPicker } from "./fonts/fontPicker";
+import type { FontSetting } from "./fonts/fontChooser";
 import type { FontState } from "./fonts/noteFonts";
 import { GALLERY, availableSuggestions, type GalleryEntry } from "./toolbar/gallery";
 import { MAX_COMMAND_BUTTONS, normalizeSettings, type CommandButton, type PagewiseSettings } from "./settings";
-
-export type FontSetting = "titleFont" | "headingFont";
 
 export interface SettingsHost {
   readonly settings: PagewiseSettings;

@@ -44,7 +44,7 @@ An opening paragraph needs to suit a drawn letter, so not every note gets one. P
 
 Under "Fonts in paginated view", pick any [Google font](https://fonts.google.com) for the title and another for the headings, or keep your theme's font. Four suggestions come first, and you can search the rest by name. If a font is too new for the list, type its full name.
 
-Pagewise downloads a font once, when you choose it, and keeps it in its own folder in your vault. After that it works offline. Only paginated notes use it.
+Pagewise downloads a font once, when you choose it, and keeps it in its own folder in your vault. After that it works offline. Only paginated notes use it. If Google sends a very large font, such as a Japanese one, in many pieces, Pagewise keeps only its Latin letters, and your theme's font shows the rest.
 
 ## The toolbar
 

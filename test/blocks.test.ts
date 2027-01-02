@@ -44,6 +44,7 @@ test("lists, tables, embedded notes, maths and plugin blocks end the search", ()
     para(node("span", { class: "internal-embed markdown-embed", src: "Other note" }, PROSE)),
     para(node("span", { class: "internal-embed", src: "Other note" })),
     para(node("span", { class: "math" })),
+    para(node("div", { class: "block-language-dataview" })),
     node("div", { class: "mod-footer" }, node("p", {}, PROSE)),
   ];
   stops.forEach((stop, index) => assert.equal(found(stop, para(PROSE)), null, `case ${index}`));

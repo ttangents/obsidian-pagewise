@@ -15,6 +15,10 @@ Drawn initials, and any Google font for your titles and headings.
 
 - The README now covers the "Match Home Cards" option and how very long notes are shown, and its picture of linked mentions matches the current look.
 
+### Fixed
+
+- Linked mentions no longer load web pictures or other online content that a passage includes as HTML. Pagewise already turned Markdown pictures into plain links, and now treats HTML the same way, so showing a passage never contacts another site.
+
 ## 0.42.0
 
 Proper margins and a number on every page, a lighter touch on long notes, and a closer match with Home Cards.
