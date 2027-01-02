@@ -11,8 +11,9 @@ vi.mock("obsidian", async () => {
 });
 vi.mock("../src/initials/press", () => ({ drawsLetter: (letter: string) => /^[A-Z]$/.test(letter) }));
 
+import type { EditorView } from "@codemirror/view";
 import { editorLivePreviewField } from "obsidian";
-import { engage, holdMouse, initialField, placeInitial, resetInitial } from "../src/initials/editorInitial";
+import { engage, holdMouse, initialField, placeInitial, readOpening, resetInitial } from "../src/initials/editorInitial";
 
 const PROSE = "Most enterprises met their first agents one team at a time, and nobody kept a list of them.";
 const NOTE = `# Title\n\n${PROSE}\n\nSecond paragraph.`;
@@ -27,7 +28,7 @@ function editor(doc = NOTE) {
     state.field(initialField).decorations.between(0, state.doc.length, (from, to, value) => void found.push(`${from}-${to} ${value.spec.class}`));
     return found;
   };
-  return { send, marks, get value() { return state.field(initialField); }, get text() { return state.doc.toString(); } };
+  return { send, marks, get view() { return { state } as unknown as EditorView; }, get value() { return state.field(initialField); }, get text() { return state.doc.toString(); } };
 }
 const shown = [`${START}-${START} pagewise-initial`, `${START}-${START + 1} pagewise-initial-letter`];
 
@@ -49,7 +50,7 @@ test("the cursor Obsidian leaves at the top of a note does not hide the initial"
 
 test("a cursor the reader puts in the paragraph brings the ordinary letter back, and leaving returns the initial", () => {
   const e = editor();
-  e.send({ effects: placeInitial.of(drawn) }, { effects: engage.of(null) });
+  e.send({ effects: placeInitial.of(drawn) }, { effects: engage.of(false) });
   assert.equal(e.marks().length, 2);
   e.send({ selection: { anchor: START + 10 } });
   assert.deepEqual(e.marks(), []);
@@ -61,10 +62,31 @@ test("a cursor the reader puts in the paragraph brings the ordinary letter back,
 
 test("a key that changes nothing leaves the initial, and typing brings the ordinary letter back", () => {
   const e = editor(PROSE);
-  e.send({ effects: placeInitial.of(drawn) }, { effects: engage.of(null) });
+  e.send({ effects: placeInitial.of(drawn) }, { effects: engage.of(false) });
   assert.equal(e.marks().length, 2);
   e.send({ selection: { anchor: 1 } });
   assert.deepEqual(e.marks(), []);
+});
+
+test("a key that types brings the ordinary letter back before the text arrives", () => {
+  const e = editor(PROSE);
+  e.send({ effects: placeInitial.of(drawn) }, { effects: engage.of(true) });
+  assert.deepEqual(e.marks(), []);
+  const below = editor();
+  below.send({ effects: placeInitial.of(drawn) }, { effects: engage.of(true) });
+  assert.equal(below.marks().length, 2);
+});
+
+test("a note that changes under a held mouse button still waits for the button", () => {
+  const e = editor(PROSE);
+  e.send({ effects: holdMouse.of(true) }, { selection: { anchor: 4, head: 20 } }, { effects: resetInitial.of(null) }, { effects: holdMouse.of(false) }, { effects: placeInitial.of(drawn) });
+  assert.deepEqual(e.marks(), []);
+});
+
+test("a new initial waits while the mouse button is held", () => {
+  const e = editor();
+  e.send({ effects: holdMouse.of(true) });
+  assert.equal(readOpening(e.view), "editing");
 });
 
 test("text from an input method counts as editing even when no key was seen", () => {
@@ -113,7 +135,7 @@ test("Source mode shows the text as it is", () => {
 
 test("another note starts afresh, so its initial shows under the cursor Obsidian restores", () => {
   const e = editor();
-  e.send({ effects: [placeInitial.of(drawn), engage.of(null)] }, { selection: { anchor: START } });
+  e.send({ effects: [placeInitial.of(drawn), engage.of(false)] }, { selection: { anchor: START } });
   assert.deepEqual(e.marks(), []);
   e.send({ effects: resetInitial.of(null) }, { effects: placeInitial.of(drawn) });
   assert.deepEqual(e.marks(), shown);

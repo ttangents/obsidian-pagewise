@@ -32,12 +32,13 @@ interface InitialState {
 }
 
 const MIN_LINES = 3;
+const TYPING_KEYS = new Set(["Process", "Dead", "Unidentified", "Enter", "Backspace", "Delete", "Tab"]);
 const IMAGE_VAR = "--pagewise-initial";
 const LETTER = Decoration.mark({ class: "pagewise-initial-letter" });
 
 export const placeInitial = StateEffect.define<PlacedInitial | null>();
 export const resetInitial = StateEffect.define<null>();
-export const engage = StateEffect.define<null>();
+export const engage = StateEffect.define<boolean>();
 export const holdMouse = StateEffect.define<boolean>();
 
 export const initialField = StateField.define<InitialState>({
@@ -48,14 +49,18 @@ export const initialField = StateField.define<InitialState>({
   update: (value, tr) => {
     const next = { ...value, live: tr.state.field(editorLivePreviewField, false) === true };
     if (tr.docChanged || next.live !== value.live) next.opening = next.live ? findOpening(tr.state) : null;
+    let typing = false;
     for (const effect of tr.effects) {
       if (effect.is(placeInitial)) next.placed = effect.value;
-      else if (effect.is(resetInitial)) Object.assign(next, { placed: null, engaged: false, held: false, editing: false });
-      else if (effect.is(engage)) next.engaged = true;
+      else if (effect.is(resetInitial)) Object.assign(next, { placed: null, engaged: next.held, editing: false });
+      else if (effect.is(engage)) {
+        next.engaged = true;
+        typing = effect.value;
+      }
       else if (effect.is(holdMouse)) Object.assign(next, { held: effect.value, engaged: true });
     }
     if (tr.isUserEvent("input") || tr.isUserEvent("delete")) next.engaged = true;
-    const moved = tr.selection !== undefined || next.opening !== value.opening || (value.held && !next.held);
+    const moved = typing || tr.selection !== undefined || next.opening !== value.opening || (value.held && !next.held);
     if (next.engaged && !next.held && moved) next.editing = touches(tr.state, next.opening);
     const same = next.opening === value.opening && next.placed === value.placed && next.editing === value.editing;
     if (!same) next.decorations = decorate(next);
@@ -70,6 +75,9 @@ export function editorInitial(changed: () => void): Extension {
       keydown(event) {
         this.keyPressed(event);
       },
+      compositionstart() {
+        this.engage(true);
+      },
       mousedown() {
         this.mousePressed();
       },
@@ -80,7 +88,7 @@ export function editorInitial(changed: () => void): Extension {
 export function readOpening(view: EditorView): EditorOpening | "editing" | null {
   const value = view.state.field(initialField, false);
   if (!value?.opening) return null;
-  if (value.editing) return "editing";
+  if (value.editing || value.held) return "editing";
   if (paragraphLines(view, value.opening) < MIN_LINES) return null;
   const style = view.contentDOM.win.getComputedStyle(view.contentDOM);
   return { letter: value.opening.letter, sizePx: MIN_LINES * view.defaultLineHeight - 0.3 * parseFloat(style.fontSize) };
@@ -112,8 +120,14 @@ class InitialWatcher {
   }
 
   keyPressed(event: KeyboardEvent): void {
-    if (event.isComposing || this.view.state.field(initialField).engaged) return;
-    this.view.dispatch({ effects: engage.of(null) });
+    if (event.isComposing) return;
+    this.engage(!event.metaKey && !event.ctrlKey && types(event));
+  }
+
+  engage(typing: boolean): void {
+    const { engaged, editing } = this.view.state.field(initialField);
+    if (editing || (engaged && !typing)) return;
+    this.view.dispatch({ effects: engage.of(typing) });
   }
 
   mousePressed(): void {
@@ -143,9 +157,13 @@ class InitialWatcher {
   }
 
   private describe(): string {
-    const { opening, editing } = this.view.state.field(initialField);
-    return opening ? `${opening.letter} ${editing} ${paragraphLines(this.view, opening)}` : "";
+    const { opening, editing, held } = this.view.state.field(initialField);
+    return opening ? `${opening.letter} ${editing || held} ${paragraphLines(this.view, opening)}` : "";
   }
+}
+
+function types(event: KeyboardEvent): boolean {
+  return event.key.length === 1 || TYPING_KEYS.has(event.key);
 }
 
 function findOpening(state: EditorState): Opening | null {

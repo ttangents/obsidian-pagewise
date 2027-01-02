@@ -170,17 +170,30 @@ test("Live Preview keeps space first, and waits while the reader edits the parag
   assert.equal(urls.size, 0);
 });
 
-test("the editor starts afresh for each note, and only for the paragraph initial", () => {
+test("the editor starts afresh when the note changes, never at a later layout", () => {
   const initials = new NoteInitials();
   const n = note();
   n.state.mode = "source";
-  n.sync(initials, "title");
-  assert.equal(editor.resets, 0);
+  initials.clear(n.view as unknown as MarkdownView);
+  assert.equal(editor.resets, 1);
   n.sync(initials, "body");
   n.sync(initials, "body");
-  n.view.file = { basename: "Other" };
+  assert.equal(editor.resets, 1);
+});
+
+test("a drawing of the old letter is never shown for a new one", async () => {
+  const initials = new NoteInitials();
+  const n = note();
+  n.state.mode = "source";
+  editor.opening = { letter: "M", sizePx: 70.8 };
   n.sync(initials, "body");
-  assert.equal(editor.resets, 2);
+  await n.settle();
+  editor.opening = { letter: "P", sizePx: 70.8 };
+  n.sync(initials, "body");
+  assert.deepEqual(editor.shown.at(-1), { letter: "P", url: null });
+  await n.settle();
+  assert.deepEqual(editor.shown.at(-1), { letter: "P", url: "blob:1" });
+  assert.deepEqual([...urls], ["blob:1"]);
 });
 
 test("a paragraph that no longer qualifies loses its initial", async () => {

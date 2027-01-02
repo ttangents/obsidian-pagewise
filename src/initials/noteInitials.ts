@@ -33,6 +33,7 @@ interface Drawn {
   surfaces: Surface[];
   key: string;
   url: string | null;
+  urlLetter: string;
   failed: boolean;
 }
 
@@ -67,6 +68,12 @@ export class NoteInitials {
   }
 
   clear(view: MarkdownView): void {
+    this.drop(view);
+    const editor = editorViewOf(view);
+    if (editor) resetEditor(editor);
+  }
+
+  private drop(view: MarkdownView): void {
     const state = this.drawn.get(view);
     if (!state) return;
     release(state);
@@ -81,11 +88,9 @@ export class NoteInitials {
   private stateFor(view: MarkdownView, placement: InitialPlacement): Drawn {
     const current = this.drawn.get(view);
     if (current && current.file === view.file && current.placement === placement) return current;
-    this.clear(view);
-    const state: Drawn = { file: view.file, placement, ...randomStyle(), surfaces: [], key: "", url: null, failed: false };
+    this.drop(view);
+    const state: Drawn = { file: view.file, placement, ...randomStyle(), surfaces: [], key: "", url: null, urlLetter: "", failed: false };
     this.drawn.set(view, state);
-    const editor = placement === "body" ? editorViewOf(view) : null;
-    if (editor) resetEditor(editor);
     return state;
   }
 
@@ -106,7 +111,7 @@ export class NoteInitials {
     if (state.failed) return;
     state.surfaces.filter(({ on }) => !surfaces.some((surface) => surface.on === on)).forEach((surface) => surface.hide());
     state.surfaces = surfaces;
-    surfaces.forEach((surface) => surface.show(state.url));
+    surfaces.forEach((surface) => surface.show(state.urlLetter === letter ? state.url : null));
   }
 
   private schedule(view: MarkdownView, state: Drawn, design: InitialDesign): void {
@@ -117,6 +122,7 @@ export class NoteInitials {
         if (!wanted()) return;
         const previous = state.url;
         state.url = image && URL.createObjectURL(image);
+        state.urlLetter = design.letter;
         state.failed = image === null;
         state.surfaces.forEach((surface) => (state.failed ? surface.hide() : surface.show(state.url)));
         if (previous) URL.revokeObjectURL(previous);

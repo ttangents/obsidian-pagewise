@@ -26,6 +26,13 @@ test("headings, rules, callouts, quotes, comments and pictures are passed over",
   assert.deepEqual(find("![[Cover.png|300]]", "", "![Alt](https://example.com/a.jpg)", "", PROSE), at(4));
 });
 
+test("a list, heading or fence right after a callout is not part of it", () => {
+  assert.equal(find("> [!note] Next steps", "- Call Ada", "", PROSE), null);
+  assert.equal(find("> A quote", "```js", "```", "", PROSE), null);
+  assert.deepEqual(find("> A quote", "## Heading", PROSE), at(2));
+  assert.deepEqual(find("> A quote", ">", PROSE), at(2));
+});
+
 test("a list, table, code, maths, HTML or note embed first means no initial", () => {
   for (const first of ["- item", "* item", "+ item", "1. item", "2) item", "- [ ] task", "```js", "~~~", "$$", "    code", "\tcode", "| a | b |", "<div>", "![[Another note]]", "[^1]: note"]) {
     assert.equal(find(first, "", PROSE), null, first);
@@ -77,10 +84,11 @@ test("a picture whose address has brackets is still only a picture", () => {
 
 test("a long line of unclosed brackets is read quickly", () => {
   const start = performance.now();
-  for (const piece of ["[", "[[", "[[a|", "![[a.png", "![", "![](", "[a](", "%%a", "<!--"]) {
+  for (const piece of ["[", "[[", "[[a|", "![[a.png", "photo.png|", "photo.png#", "![", "![](", "[a](", "%%a", "<!--"]) {
     const line = piece.repeat(5000);
     find(line, line, "");
     find(`${line}]]`, "");
+    find(`![[${line}`, "");
   }
   assert.ok(performance.now() - start < 250, `${performance.now() - start} ms`);
 });

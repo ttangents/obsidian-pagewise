@@ -31,7 +31,7 @@ const CODE = /^(?: {4}|\t| {0,3}(?:`{3}|~{3}))/;
 const FENCE = /^ {0,3}(?:`{3}|~{3})/;
 const STOPS = /^ {0,3}(?:\$\$|\||<(?!!--)[a-z!/?]|\[\^[^\]]+\]:)/i;
 const TABLE_DIVIDER = /^ {0,3}\|?[ :]*-[-:| ]*$/;
-const PICTURE = /!\[\[[^\][]+\.(?:avif|bmp|gif|jpe?g|png|svg|webp)(?:[#|][^\][]*)?\]\]|!\[[^\][]*\]\((?:[^()]|\([^()]*\))*\)/gi;
+const PICTURE = /!\[\[[^\][#|]+\.(?:avif|bmp|gif|jpe?g|png|svg|webp)(?:[#|][^\][]*)?\]\]|!\[[^\][]*\]\((?:[^()]|\([^()]*\))*\)/gi;
 const EMBED = /^!\[\[[^\][]*\]\]/;
 const SUBTITLE = /^([*_])(?![*_\s])[^*_]+\1$/;
 const LEAD = /^ {0,3}(?:\*{1,3}|_{1,3}|==|~~|\[\[(?=[^\][]*\]\])(?:[^\][|]*\|)?|\[(?![[^])(?=[^\][]*\]\())*/;
@@ -71,7 +71,7 @@ function sourceBlocks(count: number, read: ReadLine): SourceBlock[] {
       passes(index, index);
       index += 1;
     } else if (QUOTE.test(text)) {
-      const next = lineAfter(index + 1, count, (line) => BLANK.test(read(line))) - 1;
+      const next = quoteEnd(index, count, read);
       passes(index, next - 1);
       index = next;
     } else if (stops(index, count, read)) {
@@ -92,6 +92,17 @@ function lineAfter(start: number, count: number, matches: (line: number) => bool
   let line = start;
   while (line < count && !matches(line)) line += 1;
   return line + 1;
+}
+
+function quoteEnd(index: number, count: number, read: ReadLine): number {
+  let line = index + 1;
+  while (line < count && (QUOTE.test(read(line)) || (continues(read(line - 1)) && !interrupts(read(line))))) line += 1;
+  return line;
+}
+
+function continues(quoted: string): boolean {
+  const text = quoted.replace(/^[ >]+/, "");
+  return !BLANK.test(text) && !HEADING.test(text);
 }
 
 function commentEnd(index: number, count: number, read: ReadLine, [open, close]: readonly [string, string]): number | null {
