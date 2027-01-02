@@ -70,3 +70,17 @@ test("the search stops early in a very long note", () => {
   assert.equal(openingInSource(100000, () => (reads++, "# Heading"), draws), null);
   assert.ok(reads < 1000, String(reads));
 });
+
+test("a picture whose address has brackets is still only a picture", () => {
+  assert.deepEqual(find("![Lake](https://example.com/Lake_(Geneva).jpg)", "", PROSE), at(2));
+});
+
+test("a long line of unclosed brackets is read quickly", () => {
+  const start = performance.now();
+  for (const piece of ["[", "[[", "[[a|", "![[a.png", "![", "![](", "[a](", "%%a", "<!--"]) {
+    const line = piece.repeat(5000);
+    find(line, line, "");
+    find(`${line}]]`, "");
+  }
+  assert.ok(performance.now() - start < 250, `${performance.now() - start} ms`);
+});
