@@ -1,3 +1,4 @@
+import { BODY_LINES } from "./bodyInitial";
 import { openingInitial, type OpeningBlock } from "./opening";
 
 export interface SourceOpening {
@@ -18,7 +19,6 @@ interface SourceBlock {
 
 const MAX_LINES = 400;
 const MAX_BLOCKS = 40;
-const MIN_LINES = 3;
 const SHORT_TEXT = 80;
 
 const BLANK = /^\s*$/;
@@ -144,7 +144,7 @@ function readParagraph(line: number, end: number, read: ReadLine): SourceBlock {
     block: {
       kind: SUBTITLE.test(source) ? "subtitle" : "paragraph",
       text,
-      lines: Math.max(end - line, text.length > SHORT_TEXT ? MIN_LINES : 1),
+      lines: Math.max(end - line, text.length > SHORT_TEXT ? BODY_LINES : 1),
       starts: first.startsWith(letter, offset) ? "text" : "other",
     },
   };

@@ -1,3 +1,5 @@
+import { BODY_LINES } from "./bodyInitial";
+
 export interface OpeningBlock {
   kind: "pass" | "stop" | "subtitle" | "paragraph";
   text: string;
@@ -10,7 +12,6 @@ export interface OpeningInitial {
   letter: string;
 }
 
-const MIN_LINES = 3;
 const MAX_BYLINES = 3;
 const MAX_BYLINE_LENGTH = 80;
 
@@ -33,11 +34,11 @@ export function openingInitial(blocks: readonly OpeningBlock[], draws: (letter: 
   for (const [index, block] of blocks.entries()) {
     if (block.kind === "pass" || block.kind === "subtitle") continue;
     if (block.kind === "stop") return null;
-    if (block.lines < MIN_LINES && bylines < MAX_BYLINES && isByline(block.text)) {
+    if (block.lines < BODY_LINES && bylines < MAX_BYLINES && isByline(block.text)) {
       bylines += 1;
       continue;
     }
-    const letter = block.lines >= MIN_LINES && block.starts === "text" ? openingLetter(block.text) : null;
+    const letter = block.lines >= BODY_LINES && block.starts === "text" ? openingLetter(block.text) : null;
     return letter !== null && draws(letter) ? { index, letter } : null;
   }
   return null;

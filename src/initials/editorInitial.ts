@@ -1,6 +1,7 @@
 import { StateEffect, StateField, type EditorState, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { editorLivePreviewField } from "obsidian";
+import { BODY_LINES, IMAGE_VAR, bodySize, imageValue } from "./bodyInitial";
 import { drawsLetter } from "./press";
 import { openingInSource } from "./source";
 
@@ -31,9 +32,7 @@ interface InitialState {
   decorations: DecorationSet;
 }
 
-const MIN_LINES = 3;
 const TYPING_KEYS = new Set(["Process", "Dead", "Unidentified", "Enter", "Backspace", "Delete", "Tab"]);
-const IMAGE_VAR = "--pagewise-initial";
 const LETTER = Decoration.mark({ class: "pagewise-initial-letter" });
 
 export const placeInitial = StateEffect.define<PlacedInitial | null>();
@@ -89,9 +88,9 @@ export function readOpening(view: EditorView): EditorOpening | "editing" | null 
   const value = view.state.field(initialField, false);
   if (!value?.opening) return null;
   if (value.editing || value.held) return "editing";
-  if (paragraphLines(view, value.opening) < MIN_LINES) return null;
+  if (paragraphLines(view, value.opening) < BODY_LINES) return null;
   const style = view.contentDOM.win.getComputedStyle(view.contentDOM);
-  return { letter: value.opening.letter, sizePx: MIN_LINES * view.defaultLineHeight - 0.3 * parseFloat(style.fontSize) };
+  return { letter: value.opening.letter, sizePx: bodySize(view.defaultLineHeight, parseFloat(style.fontSize)) };
 }
 
 export function showInEditor(view: EditorView, placed: PlacedInitial | null): void {
@@ -180,8 +179,7 @@ function touches(state: EditorState, opening: Opening | null): boolean {
 
 function decorate({ opening, placed, editing }: InitialState): DecorationSet {
   if (!opening || !placed || editing || opening.letter !== placed.letter) return Decoration.none;
-  const image = placed.url ? `url("${placed.url}")` : "none";
-  const line = Decoration.line({ class: "pagewise-initial", attributes: { style: `${IMAGE_VAR}: ${image}` } });
+  const line = Decoration.line({ class: "pagewise-initial", attributes: { style: `${IMAGE_VAR}: ${imageValue(placed.url)}` } });
   return Decoration.set([line.range(opening.from), LETTER.range(opening.letterFrom, opening.letterFrom + opening.letter.length)]);
 }
 

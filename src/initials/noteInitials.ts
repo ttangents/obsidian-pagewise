@@ -3,6 +3,7 @@ import type { MarkdownView, TFile } from "obsidian";
 import { DOM } from "../obsidianDom";
 import { editorViewOf } from "../obsidianInternals";
 import { openingElements, startsAtTop } from "./blocks";
+import { IMAGE_VAR, bodySize, imageValue } from "./bodyInitial";
 import { readOpening, resetEditor, showInEditor } from "./editorInitial";
 import { InkReader } from "./inks";
 import { openingInitial } from "./opening";
@@ -13,9 +14,7 @@ export type InitialPlacement = "off" | "body" | "title";
 
 const BODY_CLASS = "pagewise-initial";
 const TITLE_CLASS = "pagewise-title-initial";
-const IMAGE_VAR = "--pagewise-initial";
 const TITLE_SIZE_PX = 64;
-const BODY_LINES = 3;
 const MIN_PIXEL_RATIO = 2;
 const IDLE_TIMEOUT_MS = 600;
 
@@ -64,7 +63,7 @@ export class NoteInitials {
     const openings = openingElements(blocks());
     const initial = openingInitial(openings.map((opening) => opening.block), drawsLetter);
     const paragraph = initial && openings[initial.index].paragraph;
-    this.place(view, state, paragraph ? [elementSurface(paragraph, BODY_CLASS)] : [], initial?.letter ?? null, () => bodySize(paragraph));
+    this.place(view, state, paragraph ? [elementSurface(paragraph, BODY_CLASS)] : [], initial?.letter ?? null, () => paragraphSize(paragraph));
   }
 
   clear(view: MarkdownView): void {
@@ -131,11 +130,11 @@ export class NoteInitials {
   }
 }
 
-function bodySize(paragraph: HTMLElement | null): number {
+function paragraphSize(paragraph: HTMLElement | null): number {
   if (!paragraph) return TITLE_SIZE_PX;
   const style = paragraph.win.getComputedStyle(paragraph);
   const fontSize = parseFloat(style.fontSize);
-  return BODY_LINES * (parseFloat(style.lineHeight) || fontSize * 1.2) - 0.3 * fontSize;
+  return bodySize(parseFloat(style.lineHeight) || fontSize * 1.2, fontSize);
 }
 
 function elementSurface(el: HTMLElement, className: string): Surface {
@@ -152,7 +151,7 @@ function mark(el: HTMLElement, className: string, url: string | null): void {
 }
 
 function setImage(el: HTMLElement, url: string | null): void {
-  const value = url ? `url("${url}")` : "none";
+  const value = imageValue(url);
   if (el.style.getPropertyValue(IMAGE_VAR) !== value) el.style.setProperty(IMAGE_VAR, value);
 }
 
