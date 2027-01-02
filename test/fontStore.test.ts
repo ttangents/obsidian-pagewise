@@ -11,11 +11,12 @@ const file = (arrayBuffer = TRUETYPE) => ({ status: 200, text: "", arrayBuffer }
 function setup(answer: (url: string) => FontResponse | Error) {
   const disk = new Map<string, string>();
   const reads: string[] = [];
+  const made: string[] = [];
   const sizes = new Map<string, number>();
   const asked: string[] = [];
   const files: FontFiles = {
     exists: async (path) => disk.has(path) || [...disk.keys()].some((key) => key.startsWith(`${path}/`)),
-    mkdir: async () => undefined,
+    mkdir: async () => void made.push("folder"),
     read: async (path) => {
       reads.push(path);
       return disk.get(path) ?? assert.fail(`no ${path}`);
@@ -31,7 +32,7 @@ function setup(answer: (url: string) => FontResponse | Error) {
     return response;
   };
   const codec = { encode: (data: ArrayBuffer) => Buffer.from(data).toString("base64"), decode: (text: string) => Uint8Array.from(Buffer.from(text, "base64")).buffer };
-  return { store: new FontStore(files, "plugins/pagewise/fonts", request, codec), disk, asked, sizes, reads };
+  return { store: new FontStore(files, "plugins/pagewise/fonts", request, codec), disk, asked, sizes, reads, made };
 }
 
 test("a font is fetched once, saved, and read back without the network", async () => {
@@ -106,7 +107,7 @@ test("removing a font deletes its own file and nothing else", async () => {
   await store.remove("Cardo");
   await store.remove("../../data");
   await store.remove("Never Saved");
-  assert.deepEqual([...disk.keys()], ["plugins/pagewise/fonts/crimson-text.json", "plugins/pagewise/fonts/catalog.json"]);
+  assert.deepEqual([...disk.keys()], ["plugins/pagewise/fonts/crimson_text.json", "plugins/pagewise/fonts/catalog.json"]);
 });
 
 test("a saved file far larger than any font is not read", async () => {
@@ -135,4 +136,20 @@ test("another spelling of a saved font is not taken for it", async () => {
   await store.download("Crimson Text");
   assert.equal(await store.download("Crimson-Text"), "unknown");
   assert.ok(await store.load("Crimson Text"));
+});
+
+test("a download cancelled just before it is saved writes no folder and no file", async () => {
+  let cancelled = false;
+  const { store, disk, made } = setup((url) => (url === FILE ? file() : sheet()));
+  let checks = 0;
+  assert.equal(await store.download("Cardo", () => (cancelled = ++checks > 4)), "cancelled");
+  assert.ok(cancelled);
+  assert.equal(disk.size + made.length, 0);
+});
+
+test("two font names that differ only in punctuation are saved apart", async () => {
+  const { store } = setup((url) => (url === FILE ? file() : sheet()));
+  await store.download("Crimson Text");
+  await store.download("Crimson-Text");
+  assert.ok((await store.load("Crimson Text")) && (await store.load("Crimson-Text")));
 });

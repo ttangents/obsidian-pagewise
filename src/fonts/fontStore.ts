@@ -28,7 +28,7 @@ export interface FontCodec {
 export type DownloadResult = "saved" | "unknown" | "failed" | "cancelled";
 
 export function fontFileName(family: string): string {
-  return `${family.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-")}.json`;
+  return `${family.toLowerCase().replace(/ /g, "_")}.json`;
 }
 
 const BOLD = 700;
@@ -76,8 +76,7 @@ export class FontStore {
         if (status !== 200 || !isFont(arrayBuffer) || total > MAX_TOTAL_BYTES) return "failed";
         faces.push({ range, data: arrayBuffer });
       }
-      await this.save(family, faces);
-      return "saved";
+      return (await this.save(family, faces, cancelled)) ? "saved" : "cancelled";
     } catch {
       return "failed";
     }
@@ -88,10 +87,14 @@ export class FontStore {
     if (isFamilyName(family) && (await this.files.exists(path))) await this.files.remove(path);
   }
 
-  private async save(family: string, faces: readonly SavedFace[]): Promise<void> {
-    if (!(await this.files.exists(this.folder))) await this.files.mkdir(this.folder);
+  private async save(family: string, faces: readonly SavedFace[], cancelled: () => boolean): Promise<boolean> {
+    const hasFolder = await this.files.exists(this.folder);
+    if (cancelled()) return false;
+    if (!hasFolder) await this.files.mkdir(this.folder);
     const text = JSON.stringify({ family, faces: faces.map(({ range, data }) => ({ range, data: this.codec.encode(data) })) });
+    if (cancelled()) return false;
     await this.files.write(this.pathOf(family), text);
+    return true;
   }
 
   private parse(family: string, text: string): SavedFace[] | null {

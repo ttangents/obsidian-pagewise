@@ -126,10 +126,15 @@ test("no HTML that could fetch something, and no picture, survives in an excerpt
   }
 });
 
+test("a picture becomes a link with the same words and address", () => {
+  assert.equal(withoutEmbeds(`![a [b]](${WEB}) ![ref][one]`), `[a [b]](${WEB}) [ref][one]`);
+  assert.equal(withoutEmbeds(`!<span class="x">[cover](${WEB})</span>`), `[cover](${WEB})</span>`);
+});
+
 test("an excerpt keeps its words, plain HTML, web addresses and code", () => {
   assert.equal(withoutEmbeds('<span class="x">kept</span> words!'), "kept</span> words!");
   for (const text of ["<u>under</u> and H<sub>2</sub>O<br>", "line<br/>break<br />", "<https://example.com/a/b>", "if a < b and c > d", "`List<string>`", "Stop!! Now!"]) assert.equal(withoutEmbeds(text), text);
-  for (const code of ["`Map<string, number>`", '`<img src="x.png">`', "if a<b"]) assert.equal(withoutEmbeds(code).replaceAll(JOINER, ""), code, "only an invisible joiner is added");
+  for (const code of ["`Map<string, number>`", '`<img src="x.png">`', "`![cover](cover.png)`", "if a<b"]) assert.equal(withoutEmbeds(code).replaceAll(JOINER, ""), code, "only an invisible joiner is added");
 });
 
 test("a very long line is cleaned quickly", () => {

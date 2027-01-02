@@ -99,6 +99,7 @@ export function passageMarkdown(text: string, passage: Passage): string {
 
 const WORD_JOINER = "\u2060";
 const CODE_OR_TAG = /`[^`\n]*`|<[a-z][a-z0-9-]*[\s/][^<>]*>/gi;
+const CODE_OR_PICTURE = /`[^`\n]*`|!+\[?/g;
 const LINE_BREAK = /^<br\s*\/?>$/i;
 const UNSAFE_TAG_START = /<(?=[a-z])(?!(?!style|script)(?:[a-z][a-z0-9]*>|br\s*\/?>|[a-z][a-z0-9+.-]*:[^\s<>]*>))/gi;
 
@@ -106,7 +107,10 @@ export function withoutEmbeds(markdown: string): string {
   return markdown
     .replace(CODE_OR_TAG, (found) => (found.startsWith("`") || LINE_BREAK.test(found) ? found : ""))
     .replace(UNSAFE_TAG_START, `<${WORD_JOINER}`)
-    .replace(/!+\[?/g, (found) => (found.endsWith("[") ? "[" : found));
+    .replace(CODE_OR_PICTURE, (found) => {
+      if (found.startsWith("`")) return found.replaceAll("![", `!${WORD_JOINER}[`);
+      return found.endsWith("[") ? "[" : found;
+    });
 }
 
 export function displayNames(paths: readonly string[]): Map<string, string> {

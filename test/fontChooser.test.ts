@@ -131,7 +131,7 @@ test("a font chosen again while its file is being removed is fetched only after 
 test("two spellings that share a file count as one font", async () => {
   const { chooser, current, waiting, log, requested } = setup();
   current.titleFont = "Crimson Text";
-  const choosing = chooser.choose("titleFont", "Crimson-Text");
+  const choosing = chooser.choose("titleFont", "crimson text");
   await requested(1);
   waiting[0].finish("saved");
   await choosing;
