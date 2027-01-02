@@ -17,6 +17,12 @@ vi.mock("../src/initials/press", () => ({
     dispose = () => void press.disposed++;
   },
 }));
+const editor = vi.hoisted(() => ({ opening: null as unknown, shown: [] as unknown[], resets: 0 }));
+vi.mock("../src/initials/editorInitial", () => ({
+  readOpening: () => editor.opening,
+  showInEditor: (_: unknown, placed: unknown) => void editor.shown.push(placed),
+  resetEditor: () => void editor.resets++,
+}));
 vi.mock("../src/initials/inks", () => ({ InkReader: class { read = () => ({ ...inks }); } }));
 
 import { NoteInitials, type InitialPlacement } from "../src/initials/noteInitials";
@@ -28,6 +34,7 @@ beforeEach(() => {
   urls = new Set();
   let next = 0;
   Object.assign(press, { drawn: [], image: {}, disposed: 0, styles: 0 });
+  Object.assign(editor, { opening: null, shown: [], resets: 0 });
   inks.accent = "#111111";
   Object.assign(globalThis, { Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 } });
   vi.spyOn(URL, "createObjectURL").mockImplementation(() => {
@@ -47,7 +54,7 @@ function note(title = "Workday") {
   const sizer = node("div", { class: "markdown-preview-sizer" });
   const containerEl = Object.assign(node("div", {}, heading, embedded, sizer), { win });
   const state = { mode: "preview", reads: 0 };
-  const view = { file: { basename: title }, containerEl, getMode: () => state.mode };
+  const view = { file: { basename: title }, containerEl, getMode: () => state.mode, editor: { cm: { state: {}, dispatch: () => undefined } } };
   const fresh = () => node("div", { class: "el-p" }, node("p", {}, PROSE));
   const page = { block: fresh() };
   const sync = (initials: NoteInitials, placement: InitialPlacement) =>
@@ -127,18 +134,53 @@ test("the title initial leaves an embedded note's title alone", async () => {
   assert.equal(n.heading.textContent, "Workday");
 });
 
-test("Live Preview reads no blocks for a paragraph initial, and keeps the initial for Reading view", async () => {
+test("Live Preview shows the same drawing as Reading view, through the editor", async () => {
   const initials = new NoteInitials();
   const n = note();
-  n.state.mode = "source";
-  n.sync(initials, "body");
-  assert.equal(n.state.reads + n.idle.length, 0);
-  n.state.mode = "preview";
   n.sync(initials, "body");
   await n.settle();
   n.state.mode = "source";
+  editor.opening = { letter: "M", sizePx: 70.8 };
   n.sync(initials, "body");
+  assert.deepEqual(editor.shown, [{ letter: "M", url: "blob:0" }]);
+  assert.equal(n.state.reads, 1);
+  assert.equal(press.drawn.length, 1);
+  assert.equal(image(n.paragraph()), "");
+  n.state.mode = "preview";
+  n.sync(initials, "body");
+  assert.equal(editor.shown.at(-1), null);
   assert.equal(image(n.paragraph()), 'url("blob:0")');
+});
+
+test("Live Preview keeps space first, and waits while the reader edits the paragraph", async () => {
+  const initials = new NoteInitials();
+  const n = note();
+  n.state.mode = "source";
+  editor.opening = "editing";
+  n.sync(initials, "body");
+  assert.equal(n.idle.length + editor.shown.length, 0);
+  editor.opening = { letter: "M", sizePx: 70.8 };
+  n.sync(initials, "body");
+  assert.deepEqual(editor.shown, [{ letter: "M", url: null }]);
+  await n.settle();
+  assert.deepEqual(editor.shown.at(-1), { letter: "M", url: "blob:0" });
+  editor.opening = null;
+  n.sync(initials, "body");
+  assert.equal(editor.shown.at(-1), null);
+  assert.equal(urls.size, 0);
+});
+
+test("the editor starts afresh for each note, and only for the paragraph initial", () => {
+  const initials = new NoteInitials();
+  const n = note();
+  n.state.mode = "source";
+  n.sync(initials, "title");
+  assert.equal(editor.resets, 0);
+  n.sync(initials, "body");
+  n.sync(initials, "body");
+  n.view.file = { basename: "Other" };
+  n.sync(initials, "body");
+  assert.equal(editor.resets, 2);
 });
 
 test("a paragraph that no longer qualifies loses its initial", async () => {

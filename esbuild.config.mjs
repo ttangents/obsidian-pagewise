@@ -10,7 +10,7 @@ const banner = `/*\nPagewise includes parts of Initialis (https://github.com/azl
 const context = await esbuild.context({
   entryPoints: ["src/main.ts"],
   bundle: true,
-  external: ["obsidian", "electron"],
+  external: ["obsidian", "electron", "@codemirror/state", "@codemirror/view"],
   format: "cjs",
   target: "es2021",
   logLevel: "info",

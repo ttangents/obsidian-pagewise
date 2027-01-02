@@ -8,7 +8,7 @@ Drawn initials, and any Google font for your titles and headings.
 
 ### New
 
-- Drawn initials. A paginated note can open with a decorated first letter, either in its opening paragraph or beside its title. You choose where in Settings → Pagewise, under "Drawn initial". It starts off. Each time you open a note, Pagewise picks one of seven styles at random and draws it in your theme's colors.
+- Drawn initials. A paginated note can open with a decorated first letter, either in its opening paragraph or beside its title, in Reading view and Live Preview. You choose where in Settings → Pagewise, under "Drawn initial". It starts off. Each time you open a note, Pagewise picks one of seven styles at random and draws it in your theme's colors.
 - Fonts for paginated notes. Pick any Google font for the title and another for the headings, or keep your theme's. Pagewise downloads a font from Google once, when you choose it, and then uses its saved copy. It makes no other connection.
 
 ### Improved

@@ -846,7 +846,8 @@
 }
 
 
-.pagewise-active p.pagewise-initial::before {
+.pagewise-active p.pagewise-initial::before,
+.pagewise-active .cm-line.pagewise-initial::before {
   content: "";
   float: inline-start;
   width: calc(3lh - 0.3em);
@@ -856,7 +857,8 @@
   background: var(--pagewise-initial) center / contain no-repeat;
 }
 
-.pagewise-active p.pagewise-initial::first-letter {
+.pagewise-active p.pagewise-initial::first-letter,
+.pagewise-active .pagewise-initial-letter {
   font-size: 0;
 }
 

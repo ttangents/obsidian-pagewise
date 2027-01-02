@@ -101,7 +101,7 @@ export class PagewiseSettingTab extends PluginSettingTab {
       },
       {
         name: "Drawn initial",
-        desc: "A decorated first letter, in a style picked at random each time you open a note. In the opening paragraph: shown in Reading view, where the note opens with a full paragraph. Beside the title: shown next to the note's name.",
+        desc: "A decorated first letter, in a style picked at random each time you open a note. In the opening paragraph: shown where the note opens with a full paragraph, and hidden while you edit that paragraph. Beside the title: shown next to the note's name.",
         control: { type: "dropdown", key: INITIAL_KEY, options: { off: "Off", body: "In the opening paragraph", title: "Beside the title" } },
       },
       {

@@ -1,3 +1,4 @@
+import type { EditorView } from "@codemirror/view";
 import type { App, MarkdownView, Menu, MenuItem, WorkspaceLeaf } from "obsidian";
 
 export interface PaletteCommand {
@@ -35,6 +36,11 @@ export function setReadingBottomPadding(view: MarkdownView, on: boolean): boolea
   renderer.addBottomPadding = on;
   renderer.onResize?.();
   return true;
+}
+
+export function editorViewOf(view: MarkdownView): EditorView | null {
+  const editor = (view.editor as unknown as { cm?: Partial<EditorView> } | undefined)?.cm;
+  return editor?.state && typeof editor.dispatch === "function" ? (editor as EditorView) : null;
 }
 
 export function executeCommand(app: App, id: string): void {

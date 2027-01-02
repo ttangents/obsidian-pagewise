@@ -1,6 +1,9 @@
+import type { EditorView } from "@codemirror/view";
 import type { MarkdownView, TFile } from "obsidian";
 import { DOM } from "../obsidianDom";
+import { editorViewOf } from "../obsidianInternals";
 import { openingElements, startsAtTop } from "./blocks";
+import { readOpening, resetEditor, showInEditor } from "./editorInitial";
 import { InkReader } from "./inks";
 import { openingInitial } from "./opening";
 import { InitialPress, drawsLetter, randomStyle, type InitialDesign } from "./press";
@@ -16,12 +19,18 @@ const BODY_LINES = 3;
 const MIN_PIXEL_RATIO = 2;
 const IDLE_TIMEOUT_MS = 600;
 
+interface Surface {
+  on: object;
+  show(url: string | null): void;
+  hide(): void;
+}
+
 interface Drawn {
   file: TFile | null;
   placement: InitialPlacement;
   style: number;
   seed: number;
-  targets: HTMLElement[];
+  surfaces: Surface[];
   key: string;
   url: string | null;
   failed: boolean;
@@ -40,14 +49,21 @@ export class NoteInitials {
     const state = this.stateFor(view, placement);
     if (placement === "title") {
       const titles = Array.from(view.containerEl.querySelectorAll<HTMLElement>(DOM.inlineTitle)).filter((el) => !el.closest(DOM.noteEmbed));
-      this.place(view, state, titles, TITLE_CLASS, titleLetter(view.file.basename, drawsLetter), () => TITLE_SIZE_PX);
+      this.place(view, state, titles.map((el) => elementSurface(el, TITLE_CLASS)), titleLetter(view.file.basename, drawsLetter), () => TITLE_SIZE_PX);
       return;
     }
-    if (view.getMode() !== "preview" || !sizer || !startsAtTop(sizer)) return;
+    if (view.getMode() === "source") {
+      const editor = editorViewOf(view);
+      const opening = editor && readOpening(editor);
+      if (opening === "editing") return;
+      this.place(view, state, editor && opening ? [editorSurface(editor, opening.letter)] : [], opening?.letter ?? null, () => opening?.sizePx ?? 0);
+      return;
+    }
+    if (!sizer || !startsAtTop(sizer)) return;
     const openings = openingElements(blocks());
     const initial = openingInitial(openings.map((opening) => opening.block), drawsLetter);
     const paragraph = initial && openings[initial.index].paragraph;
-    this.place(view, state, paragraph ? [paragraph] : [], BODY_CLASS, initial?.letter ?? null, () => bodySize(paragraph));
+    this.place(view, state, paragraph ? [elementSurface(paragraph, BODY_CLASS)] : [], initial?.letter ?? null, () => bodySize(paragraph));
   }
 
   clear(view: MarkdownView): void {
@@ -66,13 +82,15 @@ export class NoteInitials {
     const current = this.drawn.get(view);
     if (current && current.file === view.file && current.placement === placement) return current;
     this.clear(view);
-    const state: Drawn = { file: view.file, placement, ...randomStyle(), targets: [], key: "", url: null, failed: false };
+    const state: Drawn = { file: view.file, placement, ...randomStyle(), surfaces: [], key: "", url: null, failed: false };
     this.drawn.set(view, state);
+    const editor = placement === "body" ? editorViewOf(view) : null;
+    if (editor) resetEditor(editor);
     return state;
   }
 
-  private place(view: MarkdownView, state: Drawn, targets: HTMLElement[], className: string, letter: string | null, size: () => number): void {
-    if (letter === null || targets.length === 0) {
+  private place(view: MarkdownView, state: Drawn, surfaces: Surface[], letter: string | null, size: () => number): void {
+    if (letter === null || surfaces.length === 0) {
       release(state);
       return;
     }
@@ -86,9 +104,9 @@ export class NoteInitials {
       this.schedule(view, state, design);
     }
     if (state.failed) return;
-    state.targets.filter((el) => !targets.includes(el)).forEach(unmark);
-    state.targets = targets;
-    targets.forEach((el) => mark(el, className, state.url));
+    state.surfaces.filter(({ on }) => !surfaces.some((surface) => surface.on === on)).forEach((surface) => surface.hide());
+    state.surfaces = surfaces;
+    surfaces.forEach((surface) => surface.show(state.url));
   }
 
   private schedule(view: MarkdownView, state: Drawn, design: InitialDesign): void {
@@ -100,8 +118,7 @@ export class NoteInitials {
         const previous = state.url;
         state.url = image && URL.createObjectURL(image);
         state.failed = image === null;
-        if (state.failed) state.targets.forEach(unmark);
-        else state.targets.forEach((el) => setImage(el, state.url));
+        state.surfaces.forEach((surface) => (state.failed ? surface.hide() : surface.show(state.url)));
         if (previous) URL.revokeObjectURL(previous);
       });
     }, { timeout: IDLE_TIMEOUT_MS });
@@ -113,6 +130,14 @@ function bodySize(paragraph: HTMLElement | null): number {
   const style = paragraph.win.getComputedStyle(paragraph);
   const fontSize = parseFloat(style.fontSize);
   return BODY_LINES * (parseFloat(style.lineHeight) || fontSize * 1.2) - 0.3 * fontSize;
+}
+
+function elementSurface(el: HTMLElement, className: string): Surface {
+  return { on: el, show: (url) => mark(el, className, url), hide: () => unmark(el) };
+}
+
+function editorSurface(editor: EditorView, letter: string): Surface {
+  return { on: editor, show: (url) => showInEditor(editor, { letter, url }), hide: () => showInEditor(editor, null) };
 }
 
 function mark(el: HTMLElement, className: string, url: string | null): void {
@@ -131,8 +156,8 @@ function unmark(el: HTMLElement): void {
 }
 
 function release(state: Drawn): void {
-  state.targets.forEach(unmark);
-  state.targets = [];
+  state.surfaces.forEach((surface) => surface.hide());
+  state.surfaces = [];
   state.key = "";
   if (state.url) URL.revokeObjectURL(state.url);
   state.url = null;

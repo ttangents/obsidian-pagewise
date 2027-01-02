@@ -33,7 +33,7 @@ Printing and PDF export stay with Obsidian. When you export a paginated note, Ob
 Give your notes a decorated first letter, like the opening of an old book. Pagewise picks one of seven styles at random each time you open a note, and draws it in your theme's colors. "Drawn initial" in Settings → Pagewise offers three choices:
 
 - **Off**, which is how it starts;
-- **In the opening paragraph**: in Reading view, the first letter of the note's text becomes a drawn letter three lines tall. Your text stays as it is, so you can still select it, copy it and search for it;
+- **In the opening paragraph**: the first letter of the note's text becomes a drawn letter three lines tall, in Reading view and Live Preview. Your text stays as it is, so you can still select it, copy it and search for it. When you put the cursor in that paragraph in Live Preview, the ordinary letter comes back until you move on;
 - **Beside the title**: the title's first letter is drawn next to the note's name, in Reading view and Live Preview.
 
 ![A note that opens with a drawn initial, light mode](docs/initials-light.webp)

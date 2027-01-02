@@ -1,3 +1,4 @@
+import type { Extension } from "@codemirror/state";
 import { arrayBufferToBase64, base64ToArrayBuffer, debounce, Notice, Plugin, requestUrl } from "obsidian";
 import type { PagewiseApi } from "./toolbar/extensionApi";
 import { ApiAnnouncer } from "./toolbar/apiEvents";
@@ -9,6 +10,7 @@ import { PagewiseSettingTab, type SettingsHost } from "./settingsTab";
 import { FontChooser, type FontSetting } from "./fonts/fontChooser";
 import { FontStore } from "./fonts/fontStore";
 import { NoteFonts, type FontState } from "./fonts/noteFonts";
+import { editorInitial } from "./initials/editorInitial";
 import { NoteInitials } from "./initials/noteInitials";
 import { MentionFooters, obsidianLinkIndex } from "./mentions/mentionFooters";
 import { HOVER_SOURCE } from "./mentions/mentionFooter";
@@ -26,6 +28,7 @@ const PLAIN_USER_AGENT = "Mozilla/5.0";
 export default class PagewisePlugin extends Plugin implements SettingsHost {
   settings!: PagewiseSettings;
   private unloaded = false;
+  private readonly editorExtensions: Extension[] = [];
   private controller!: PaginationController;
   private toolbar!: NoteToolbar;
   private propertiesSidebar!: PropertiesSidebar;
@@ -107,6 +110,8 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
     this.addRibbonIcon("book-open", "Toggle paginated view (Pagewise)", () => void this.toggle());
     this.addSettingTab(new PagewiseSettingTab(this.app, this, this));
     this.registerHoverLinkSource(HOVER_SOURCE, { display: "Pagewise", defaultMod: false });
+    this.registerEditorExtension(this.editorExtensions);
+    this.syncEditor();
     this.registerLayoutTriggers();
     this.app.workspace.onLayoutReady(() => {
       this.controller.applySettings(this.settings);
@@ -148,6 +153,7 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
     this.settings = normalizeSettings({ ...this.settings, ...patch });
     await this.saveData(this.settings);
     if (this.unloaded) return;
+    this.syncEditor();
     this.controller.applySettings(this.settings);
     this.syncToolbar();
   }
@@ -158,6 +164,13 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
 
   chooseFont(setting: FontSetting, family: string): Promise<void> {
     return this.fontChooser.choose(setting, family);
+  }
+
+  private syncEditor(): void {
+    const wanted = this.settings.initial === "body";
+    if (wanted === this.editorExtensions.length > 0) return;
+    this.editorExtensions.splice(0, this.editorExtensions.length, ...(wanted ? [editorInitial(() => this.controller.requestLayout())] : []));
+    this.app.workspace.updateOptions();
   }
 
   private loadFonts(): Promise<void> {
