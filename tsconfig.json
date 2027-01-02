@@ -12,7 +12,7 @@
     "isolatedModules": true,
     "esModuleInterop": true,
     "importHelpers": false,
-    "lib": ["DOM", "ES2021"]
+    "lib": ["DOM", "DOM.Iterable", "ES2021"]
   },
   "include": ["src/**/*.ts", "test/**/*.ts", "api/**/*.ts"]
 }

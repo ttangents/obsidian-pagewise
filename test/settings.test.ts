@@ -77,3 +77,11 @@ test("matching Home Cards is stored only while it is on", () => {
     assert.ok(!("matchHomeCards" in normalizeSettings(off)));
   }
 });
+
+test("a drawn initial and chosen fonts are kept, and stored only when they are used", () => {
+  const chosen = { ...DEFAULT_SETTINGS, initial: "body" as const, titleFont: "Cardo", headingFont: "Crimson Text" };
+  assert.deepEqual(normalizeSettings(chosen), chosen);
+  for (const unused of [{ initial: "off" }, { initial: "margin" }, { titleFont: "" }, { headingFont: "Cardo&text=x" }, { titleFont: 7 }]) {
+    assert.deepEqual(normalizeSettings({ ...DEFAULT_SETTINGS, ...unused }), DEFAULT_SETTINGS);
+  }
+});

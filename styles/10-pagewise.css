@@ -845,3 +845,25 @@
   }
 }
 
+
+.pagewise-active p.pagewise-initial::before {
+  content: "";
+  float: inline-start;
+  width: calc(3lh - 0.3em);
+  height: calc(3lh - 0.3em);
+  margin-block: 0.15em 0;
+  margin-inline: 0 0.7em;
+  background: var(--pagewise-initial) center / contain no-repeat;
+}
+
+.pagewise-active p.pagewise-initial::first-letter {
+  font-size: 0;
+}
+
+.pagewise-active .inline-title.pagewise-title-initial {
+  box-sizing: content-box;
+  min-height: 64px;
+  align-content: center;
+  padding-inline-start: 82px;
+  background: var(--pagewise-initial) -82px center / 64px 64px no-repeat content-box border-box;
+}

@@ -66,13 +66,14 @@ function pane(mode: "source" | "preview", shown = true) {
   return { view, sheet, state, classes };
 }
 
-function controllerFor(views: object[], sections = 12) {
+function controllerFor(views: object[], sections = 12, log: string[] = []) {
   const app = {
     workspace: { getLeavesOfType: () => views.map((view) => ({ view })) },
     metadataCache: { getFileCache: () => ({ sections: Array.from({ length: sections }) }) },
   } as unknown as App;
   const properties = { collapse: () => false, forget: () => undefined, restore: () => undefined };
-  const controller = new PaginationController(app, { ...DEFAULT_SETTINGS, scope: "global", globalEnabled: true }, properties);
+  const initials = { sync: (_: unknown, placement: string) => void log.push(placement), clear: () => void log.push("clear"), dispose: () => void log.push("dispose") };
+  const controller = new PaginationController(app, { ...DEFAULT_SETTINGS, scope: "global", globalEnabled: true }, properties, initials);
   controller.reconcile();
   return controller;
 }
@@ -126,4 +127,21 @@ test("a note past the block ceiling keeps its sheet, without page breaks or watc
   assert.ok(large.classes.has("pagewise-active"));
   assert.deepEqual(large.sheet.spacers(), []);
   assert.equal(watched(), 0);
+});
+
+test("initials are placed in visible panes only, and cleared with the note, the pagination and the plugin", () => {
+  const log: string[] = [];
+  const shown = pane("preview");
+  const controller = controllerFor([shown.view, pane("preview", false).view], 12, log);
+  assert.ok(log.length > 0 && log.every((entry) => entry === "off"));
+  const placed = log.length;
+  controller.requestLayout();
+  assert.equal(log.length, placed + 1, "one visible pane, one placement");
+  log.length = 0;
+  Object.assign(shown.view, { file: { path: "Other.md" } });
+  controller.reconcile();
+  assert.deepEqual(log, ["clear", "off"]);
+  log.length = 0;
+  controller.dispose();
+  assert.deepEqual(log, ["clear", "clear", "dispose"]);
 });

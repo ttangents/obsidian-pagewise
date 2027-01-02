@@ -2,6 +2,19 @@
 
 What's new in each release of Pagewise. The newest release comes first.
 
+## 0.43.0
+
+Drawn initials, and any Google font for your titles and headings.
+
+### New
+
+- Drawn initials. A paginated note can open with a decorated first letter, either in its opening paragraph or beside its title. You choose where in Settings → Pagewise, under "Drawn initial". It starts off. Each time you open a note, Pagewise picks one of seven styles at random and draws it in your theme's colors.
+- Fonts for paginated notes. Pick any Google font for the title and another for the headings, or keep your theme's. Pagewise downloads a font from Google once, when you choose it, and then uses its saved copy. It makes no other connection.
+
+### Improved
+
+- The README now covers the "Match Home Cards" option and how very long notes are shown, and its picture of linked mentions matches the current look.
+
 ## 0.42.0
 
 Proper margins and a number on every page, a lighter touch on long notes, and a closer match with Home Cards.

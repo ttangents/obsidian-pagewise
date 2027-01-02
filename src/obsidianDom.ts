@@ -14,4 +14,13 @@ export const DOM = {
   embeddedBacklinks: ".embedded-backlinks",
   focusOwners: ".modal-container, .prompt, .menu",
   printContainer: ".print",
+  inlineTitle: ".inline-title",
+  noteEmbed: ".markdown-embed",
+  noteHeader: ".mod-header",
+  hiddenFrontmatter: ".mod-frontmatter",
+  noteFooter: ".mod-footer",
+  callout: ".callout",
+  picture: "img, .image-embed",
+  anyEmbed: ".internal-embed",
+  notProse: "code, .math, .internal-embed, .tag, .footnote-ref, button, input, img, video, audio, iframe, canvas, svg",
 } as const;

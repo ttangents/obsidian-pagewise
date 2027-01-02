@@ -21,9 +21,30 @@ Settings → Pagewise lets you choose:
 - whether pagination covers just the note in front of you or every note at once. "This note only" resets when you close the note, and "All notes" stays on after a restart;
 - the page size (A4, A5, US Letter or US Legal), the margins in millimeters, and the gap between sheets. A margin of 25.4 mm matches Word's one inch;
 - what happens to a note's properties: move them to the sidebar, fold them away on the page, or leave them as they are;
-- how callouts look: as neat Pagewise cards, or just as your theme draws them.
+- how callouts look: as neat Pagewise cards, or just as your theme draws them;
+- whether a note opens with a drawn initial, and which fonts its title and headings use.
+
+A very long note, with more than 1,500 paragraphs, headings, lists and other blocks, shows as one long sheet without page breaks or page numbers, so it stays quick to read and scroll.
 
 Printing and PDF export stay with Obsidian. When you export a paginated note, Obsidian sets the PDF's page breaks from its own export settings.
+
+## Drawn initials
+
+Give your notes a decorated first letter, like the opening of an old book. Pagewise picks one of seven styles at random each time you open a note, and draws it in your theme's colors. "Drawn initial" in Settings → Pagewise offers three choices:
+
+- **Off**, which is how it starts;
+- **In the opening paragraph**: in Reading view, the first letter of the note's text becomes a drawn letter three lines tall. Your text stays as it is, so you can still select it, copy it and search for it;
+- **Beside the title**: the title's first letter is drawn next to the note's name, in Reading view and Live Preview.
+
+![A note that opens with a drawn initial, light mode](docs/initials-light.webp)
+
+An opening paragraph needs to suit a drawn letter, so not every note gets one. Pagewise passes over headings, callouts, quotes, pictures, an italic subtitle and byline or date lines to find the first paragraph. It draws nothing when a list, table, code block or embedded note comes first, when that paragraph is shorter than three lines, or when it starts with anything but a capital letter it can draw.
+
+## Fonts for titles and headings
+
+Under "Fonts in paginated view", pick any [Google font](https://fonts.google.com) for the title and another for the headings, or keep your theme's font. Four suggestions come first, and you can search the rest by name. If a font is too new for the list, type its full name.
+
+Pagewise downloads a font once, when you choose it, and keeps it in its own folder in your vault. After that it works offline. Only paginated notes use it.
 
 ## The toolbar
 
@@ -47,7 +68,7 @@ If you have Obsidian's "Backlinks in document" option on, Pagewise gives each pa
 
 ## Plays well with others
 
-- [Home Cards](https://community.obsidian.md/plugins/home-cards). With Home Cards installed, a Background button paints the space around your pages with any of Home Cards' patterns, or with an image you added there. An "Open Home Cards page" button shows the note's neighbors as cards.
+- [Home Cards](https://community.obsidian.md/plugins/home-cards). With Home Cards installed, a Background button paints the space around your pages with any of Home Cards' patterns, or with an image you added there. Turn on "Match Home Cards" to show a pattern as strongly as Home Cards does, on the same background color. An "Open Home Cards page" button shows the note's neighbors as cards.
 - [Relate](https://community.obsidian.md/plugins/relate), my plugin for two-way links between notes. Relate keeps its links in ordinary properties, so the notes that link here through Relate appear as labels under the page's linked mentions.
 - Suggested buttons. If you use Templater, Dataview, Tasks, Excalidraw, Longform, Linter, Citations, Pandoc or Better Export PDF, Pagewise's settings offer a ready-made button for the command you will reach for most. One click adds it.
 - Content that draws itself late, such as Dataview and Tasks results, Mermaid diagrams, Excalidraw drawings and images, moves the page breaks below it once it has finished drawing.
@@ -59,7 +80,9 @@ Every one of these is optional, and Pagewise does its whole job on its own.
 
 ## Your privacy
 
-Pagewise works entirely on your computer. It never connects to the internet, collects no data and needs no account. It changes a note only when you use a formatting or table button, and then it writes ordinary Markdown.
+Pagewise collects no data and needs no account. It connects to the internet for one thing only: when you choose a Google font in its settings, it downloads that font from Google (`fonts.googleapis.com` and `fonts.gstatic.com`). Google then sees your IP address and the name of the font, and nothing about your notes. If you never choose a font, Pagewise never connects.
+
+It changes a note only when you use a formatting or table button, and then it writes ordinary Markdown.
 
 ## For plugin developers
 
@@ -102,4 +125,4 @@ The build creates `styles.css`, checks the types, runs Obsidian's review rules a
 
 ## License
 
-[MIT](LICENSE). `api/pagewise-api.ts` carries the MIT No Attribution license, so you can copy it into your own plugin with or without credit.
+[MIT](LICENSE). The drawn initials use parts of [Initialis](https://github.com/azlen/initialis) by Azlen Elza (MIT), with letter shapes from the Rosarivo font by UGR Design (SIL Open Font License). Both notices are in [vendor/initialis](vendor/initialis) and at the top of `main.js`. `api/pagewise-api.ts` carries the MIT No Attribution license, so you can copy it into your own plugin with or without credit.

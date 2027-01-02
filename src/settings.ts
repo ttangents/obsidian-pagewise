@@ -1,5 +1,7 @@
 import { PLAIN } from "./appearance/backgrounds";
 import { PAGE_SIZES, type PageSizeId } from "./pagination/pageSizes";
+import { isFamilyName } from "./fonts/googleFonts";
+import type { InitialPlacement } from "./initials/noteInitials";
 
 export type ToggleScope = "note" | "global";
 export type PropertiesMode = "sidebar" | "collapse" | "none";
@@ -25,6 +27,9 @@ export interface PagewiseSettings {
   gapPx: number;
   propertiesMode: PropertiesMode;
   calloutStyle: CalloutStyle;
+  initial?: Exclude<InitialPlacement, "off">;
+  titleFont?: string;
+  headingFont?: string;
   background: string;
   matchHomeCards?: true;
   toolbarScope: ToolbarScope;
@@ -61,6 +66,9 @@ export function normalizeSettings(raw: unknown): PagewiseSettings {
     gapPx: number(data.gapPx, 0, 200, d.gapPx),
     propertiesMode: oneOf(data.propertiesMode, ["sidebar", "collapse", "none"], d.propertiesMode),
     calloutStyle: oneOf(data.calloutStyle, ["cards", "theme"], d.calloutStyle),
+    ...(data.initial === "body" || data.initial === "title" ? { initial: data.initial } : {}),
+    ...(isFamilyName(data.titleFont) ? { titleFont: data.titleFont } : {}),
+    ...(isFamilyName(data.headingFont) ? { headingFont: data.headingFont } : {}),
     background: typeof data.background === "string" && data.background !== "" && data.background.length <= MAX_ID_LENGTH ? data.background : d.background,
     ...(data.matchHomeCards === true ? { matchHomeCards: true as const } : {}),
     toolbarScope: oneOf(data.toolbarScope, ["paginated", "all"], d.toolbarScope),

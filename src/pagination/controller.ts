@@ -7,6 +7,7 @@ import type { PagewiseSettings } from "../settings";
 import { markdownViews } from "../workspace";
 import { DOM } from "../obsidianDom";
 import { setReadingBottomPadding } from "../obsidianInternals";
+import type { InitialPlacement } from "../initials/noteInitials";
 
 const ACTIVE_CLASS = "pagewise-active";
 const HIDE_PROPS_CLASS = "pagewise-props-hidden";
@@ -18,6 +19,12 @@ export interface PropertiesFolder {
   collapse(views: MarkdownView[]): boolean;
   forget(views: MarkdownView[]): void;
   restore(views: MarkdownView[]): void;
+}
+
+export interface InitialsPlacer {
+  sync(view: MarkdownView, placement: InitialPlacement, sizer: HTMLElement | null, blocks: () => readonly HTMLElement[]): void;
+  clear(view: MarkdownView): void;
+  dispose(): void;
 }
 
 export class PaginationController {
@@ -32,7 +39,8 @@ export class PaginationController {
   constructor(
     private readonly app: App,
     private settings: PagewiseSettings,
-    private readonly properties: PropertiesFolder
+    private readonly properties: PropertiesFolder,
+    private readonly initials: InitialsPlacer
   ) {
     this.metrics = metricsFrom(settings);
     this.relayout = debounce(() => this.layoutActiveViews(), RELAYOUT_DELAY_MS, true);
@@ -72,6 +80,7 @@ export class PaginationController {
         case "relayout":
           this.notes.set(view, view.file);
           this.properties.forget([view]);
+          this.initials.clear(view);
           this.requestLayout();
           break;
         case "keep":
@@ -92,6 +101,7 @@ export class PaginationController {
     this.relayout.cancel();
     this.cancelPendingFrame();
     [...this.active].forEach((view) => this.deactivate(view));
+    this.initials.dispose();
   }
 
   private syncGlobal(): void {
@@ -116,6 +126,7 @@ export class PaginationController {
     GEOMETRY_VARS.forEach((name) => view.containerEl.style.removeProperty(name));
     setReadingBottomPadding(view, true);
     this.properties.restore([view]);
+    this.initials.clear(view);
     const sizer = this.sizerOf(view);
     if (!sizer) return;
     this.paginators.get(sizer)?.clear();
@@ -140,6 +151,7 @@ export class PaginationController {
 
   private layoutView(view: MarkdownView): void {
     const sizer = this.sizerOf(view);
+    if (isVisible(view)) this.initials.sync(view, this.settings.initial ?? "off", sizer, () => (sizer ? this.paginatorFor(sizer).blocks() : []));
     if (!sizer) return;
     if (!isVisibleReadingView(view)) {
       this.unwatch(sizer);
@@ -194,6 +206,7 @@ export class PaginationController {
       if (view.containerEl.isConnected) return;
       this.active.delete(view);
       this.notes.delete(view);
+      this.initials.clear(view);
     });
     this.watchers.forEach((watcher, sizer) => {
       if (sizer.isConnected) return;
@@ -214,7 +227,11 @@ export class PaginationController {
 }
 
 function isVisibleReadingView(view: MarkdownView): boolean {
-  return view.getMode() === "preview" && view.containerEl.isConnected && view.containerEl.isShown();
+  return view.getMode() === "preview" && isVisible(view);
+}
+
+function isVisible(view: MarkdownView): boolean {
+  return view.containerEl.isConnected && view.containerEl.isShown();
 }
 
 function metricsFrom(settings: PagewiseSettings): PageMetrics {

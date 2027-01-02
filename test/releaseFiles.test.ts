@@ -13,3 +13,10 @@ test("LICENSE starts with MIT License and contains the copyright line", () => {
   assert.ok(license.startsWith("MIT License"), "LICENSE must start with MIT License");
   assert.ok(license.includes("Copyright (c) 2026 ttangents"), "LICENSE must contain the copyright line");
 });
+
+test("the build carries the notices of the work it includes", () => {
+  const config = readFileSync("esbuild.config.mjs", "utf8");
+  assert.ok(config.includes("banner: { js: banner }"));
+  assert.match(readFileSync("vendor/initialis/LICENSE", "utf8"), /MIT License[^]*Azlen Elza[^]*Permission is hereby granted/);
+  assert.match(readFileSync("vendor/initialis/OFL.txt", "utf8"), /UGR Design[^]*SIL OPEN FONT LICENSE Version 1\.1/);
+});

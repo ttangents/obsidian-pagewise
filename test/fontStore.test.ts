@@ -1,0 +1,102 @@
+import { test } from "vitest";
+import assert from "node:assert/strict";
+import { FontStore, type FontFiles, type FontResponse } from "../src/fonts/fontStore";
+
+const bytes = (...head: number[]) => Uint8Array.from([...head, ...Array.from({ length: 60 }, (_, i) => i)]).buffer;
+const TRUETYPE = bytes(0, 1, 0, 0);
+const FILE = "https://fonts.gstatic.com/s/cardo/v1/cardo.ttf";
+const sheet = (url = FILE) => ({ status: 200, text: `@font-face { font-family: 'Cardo'; src: url(${url}) format('truetype'); }`, arrayBuffer: new ArrayBuffer(0) });
+const file = (arrayBuffer = TRUETYPE) => ({ status: 200, text: "", arrayBuffer });
+
+function setup(answer: (url: string) => FontResponse | Error) {
+  const disk = new Map<string, string>();
+  const asked: string[] = [];
+  const files: FontFiles = {
+    exists: async (path) => disk.has(path) || [...disk.keys()].some((key) => key.startsWith(`${path}/`)),
+    mkdir: async () => undefined,
+    read: async (path) => disk.get(path) ?? assert.fail(`no ${path}`),
+    write: async (path, text) => void disk.set(path, text),
+    remove: async (path) => void disk.delete(path),
+    list: async (path) => ({ files: [...disk.keys()].filter((key) => key.startsWith(`${path}/`)) }),
+  };
+  const request = async (url: string) => {
+    asked.push(url);
+    const response = answer(url);
+    if (response instanceof Error) throw response;
+    return response;
+  };
+  const codec = { encode: (data: ArrayBuffer) => Buffer.from(data).toString("base64"), decode: (text: string) => Uint8Array.from(Buffer.from(text, "base64")).buffer };
+  return { store: new FontStore(files, "plugins/pagewise/fonts", request, codec), disk, asked };
+}
+
+test("a font is fetched once, saved, and read back without the network", async () => {
+  const { store, asked } = setup((url) => (url === FILE ? file() : sheet()));
+  assert.equal(await store.download("Cardo"), "saved");
+  assert.deepEqual(asked, ["https://fonts.googleapis.com/css2?family=Cardo:wght@700&display=swap", FILE]);
+  const faces = await store.load("Cardo");
+  assert.equal(faces?.length, 1);
+  assert.deepEqual(new Uint8Array(faces![0].data), new Uint8Array(TRUETYPE));
+  assert.equal(await store.download("Cardo"), "saved");
+  assert.equal(asked.length, 2);
+});
+
+test("reading a font that was never saved asks nobody", async () => {
+  const { store, asked } = setup(() => assert.fail("no request expected"));
+  assert.equal(await store.load("Cardo"), null);
+  assert.deepEqual(asked, []);
+});
+
+test("a family without a bold is fetched in its own weight", async () => {
+  const { store, asked } = setup((url) => (url === FILE ? file() : url.includes("wght") ? { ...sheet(), status: 400 } : sheet()));
+  assert.equal(await store.download("Rosarivo"), "saved");
+  assert.equal(asked[1], "https://fonts.googleapis.com/css2?family=Rosarivo&display=swap");
+});
+
+test("an unknown family and a failed connection are told apart, and neither leaves a file", async () => {
+  const unknown = setup(() => ({ ...sheet(), status: 400 }));
+  assert.equal(await unknown.store.download("Nopefont"), "unknown");
+  const offline = setup(() => new Error("offline"));
+  assert.equal(await offline.store.download("Cardo"), "failed");
+  const broken = setup((url) => (url === FILE ? { ...file(), status: 503 } : sheet()));
+  assert.equal(await broken.store.download("Cardo"), "failed");
+  const busy = setup(() => ({ ...sheet(), status: 503 }));
+  assert.equal(await busy.store.download("Cardo"), "failed");
+  for (const { disk } of [unknown, offline, broken, busy]) assert.equal(disk.size, 0);
+});
+
+test("something that is not a font, or is far too big, is not saved", async () => {
+  const page = setup((url) => (url === FILE ? file(bytes(60, 104, 116, 109)) : sheet()));
+  assert.equal(await page.store.download("Cardo"), "failed");
+  const huge = new Uint8Array(31 * 1024 * 1024);
+  huge.set([0, 1, 0, 0]);
+  const big = setup((url) => (url === FILE ? file(huge.buffer) : sheet()));
+  assert.equal(await big.store.download("Cardo"), "failed");
+  assert.equal(page.disk.size + big.disk.size, 0);
+});
+
+test("a name that is not a family name is never sent", async () => {
+  const { store, asked } = setup(() => sheet());
+  assert.equal(await store.download("Cardo&text=secret"), "unknown");
+  assert.deepEqual(asked, []);
+});
+
+test("a damaged saved file counts as missing and is fetched again", async () => {
+  const { store, disk, asked } = setup((url) => (url === FILE ? file() : sheet()));
+  await store.download("Cardo");
+  const [path] = disk.keys();
+  for (const text of ["", "{", "{}", '{"family":"Cardo","faces":[{"range":null,"data":"AAAA"}]}']) {
+    disk.set(path, text);
+    assert.equal(await store.load("Cardo"), null, text);
+  }
+  asked.length = 0;
+  assert.equal(await store.download("Cardo"), "saved");
+  assert.equal(asked.length, 2);
+});
+
+test("only the fonts in use are kept", async () => {
+  const { store, disk } = setup((url) => (url === FILE ? file() : sheet()));
+  await store.download("Cardo");
+  await store.download("Crimson Text");
+  await store.keepOnly(["Crimson Text", ""]);
+  assert.deepEqual([...disk.keys()], ["plugins/pagewise/fonts/crimson-text.json"]);
+});

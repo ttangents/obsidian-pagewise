@@ -1,8 +1,12 @@
 import { App, FuzzySuggestModal, getIcon, PluginSettingTab, setIcon, type Plugin, type Setting, type SettingDefinitionItem } from "obsidian";
 import type { PaletteCommand } from "./obsidianInternals";
 import { PAGE_SIZES } from "./pagination/pageSizes";
+import { FontPicker } from "./fonts/fontPicker";
+import type { FontState } from "./fonts/noteFonts";
 import { GALLERY, availableSuggestions, type GalleryEntry } from "./toolbar/gallery";
 import { MAX_COMMAND_BUTTONS, normalizeSettings, type CommandButton, type PagewiseSettings } from "./settings";
+
+export type FontSetting = "titleFont" | "headingFont";
 
 export interface SettingsHost {
   readonly settings: PagewiseSettings;
@@ -11,6 +15,8 @@ export interface SettingsHost {
   commandName(commandId: string): string | null;
   extensionItems(): { id: string; label: string }[];
   builtInControls(): readonly { id: string; label: string; note?: string }[];
+  fontState(family: string): FontState;
+  chooseFont(setting: FontSetting, family: string): Promise<void>;
 }
 
 const DEFAULT_COMMAND_ICON = "terminal-square";
@@ -19,6 +25,7 @@ const SCALAR_KEYS = ["scope", "pageSize", "marginMm", "gapPx", "propertiesMode",
 type ScalarKey = (typeof SCALAR_KEYS)[number];
 
 const SHOWN_PREFIX = "shown:";
+const INITIAL_KEY = "initial";
 
 export class PagewiseSettingTab extends PluginSettingTab {
   constructor(
@@ -32,6 +39,7 @@ export class PagewiseSettingTab extends PluginSettingTab {
   getControlValue(key: string): unknown {
     const { settings } = this.host;
     if (key.startsWith(SHOWN_PREFIX)) return !settings.hiddenControls.includes(key.slice(SHOWN_PREFIX.length));
+    if (key === INITIAL_KEY) return settings.initial ?? "off";
     return isScalarKey(key) ? settings[key] : undefined;
   }
 
@@ -43,6 +51,10 @@ export class PagewiseSettingTab extends PluginSettingTab {
       await this.host.updateSettings({ hiddenControls: value === false ? [...hidden, id] : hidden });
       return;
     }
+    if (key === INITIAL_KEY) {
+      await this.host.updateSettings({ initial: value === "body" || value === "title" ? value : undefined });
+      return;
+    }
     if (!isScalarKey(key)) return;
     const patch: Partial<PagewiseSettings> = { [key]: value };
     if (normalizeSettings({ ...settings, ...patch })[key] !== value) return;
@@ -50,7 +62,7 @@ export class PagewiseSettingTab extends PluginSettingTab {
   }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
-    return [...this.pageDefinitions(), this.toolbarGroup(), this.builtInGroup(), this.commandList(), this.suggestedGroup(), this.extensionList()];
+    return [...this.pageDefinitions(), this.fontGroup(), this.toolbarGroup(), this.builtInGroup(), this.commandList(), this.suggestedGroup(), this.extensionList()];
   }
 
   private pageDefinitions(): SettingDefinitionItem[] {
@@ -89,10 +101,45 @@ export class PagewiseSettingTab extends PluginSettingTab {
         control: { type: "dropdown", key: "calloutStyle", options: { cards: "Pagewise cards", theme: "As the theme draws them" } },
       },
       {
+        name: "Drawn initial",
+        desc: "A decorated first letter, in a style picked at random each time you open a note. In the opening paragraph: shown in Reading view, where the note opens with a full paragraph. Beside the title: shown next to the note's name.",
+        control: { type: "dropdown", key: INITIAL_KEY, options: { off: "Off", body: "In the opening paragraph", title: "Beside the title" } },
+      },
+      {
         name: "Gap between sheets (px)",
         control: { type: "slider", key: "gapPx", min: 0, max: 64, step: 4 },
       },
     ];
+  }
+
+  private fontGroup(): SettingDefinitionItem {
+    return {
+      type: "group",
+      heading: "Fonts in paginated view",
+      items: [this.fontDefinition("titleFont", "Title font"), this.fontDefinition("headingFont", "Heading font")],
+    };
+  }
+
+  private fontDefinition(key: FontSetting, name: string) {
+    const family = this.host.settings[key] ?? "";
+    const missing = this.host.fontState(family) === "missing";
+    return {
+      name,
+      desc: missing
+        ? `${family} isn't saved on this computer, so your theme's font shows instead.`
+        : "Your theme's font, or any Google font. Choosing a font downloads it from Google once, and Pagewise keeps it on this computer.",
+      render: (setting: Setting) => {
+        if (missing) setting.addButton((button) => button.setButtonText("Download").onClick(() => void this.chooseFont(key, family)));
+        setting.addButton((button) =>
+          button.setButtonText(family === "" ? "Theme's font" : family).onClick(() => new FontPicker(this.app, (chosen) => void this.chooseFont(key, chosen)).open())
+        );
+      },
+    };
+  }
+
+  private async chooseFont(key: FontSetting, family: string): Promise<void> {
+    await this.host.chooseFont(key, family);
+    this.update();
   }
 
   private toolbarGroup(): SettingDefinitionItem {

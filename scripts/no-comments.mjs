@@ -142,7 +142,7 @@ export function commentLines(file, text) {
 function main() {
   const files = execFileSync("git", ["ls-files", "*.ts", "*.mts", "*.mjs", "*.css", "*.sh", "*.yml", "*.yaml"], { encoding: "utf8" })
     .split("\n")
-    .filter(Boolean);
+    .filter((file) => file && !file.startsWith("vendor/"));
   const problems = [];
   for (const file of files) {
     for (const line of commentLines(file, readFileSync(file, "utf8"))) problems.push(`${file}:${line}`);

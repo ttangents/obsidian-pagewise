@@ -1,11 +1,14 @@
-import { debounce, Notice, Plugin } from "obsidian";
+import { arrayBufferToBase64, base64ToArrayBuffer, debounce, Notice, Plugin, requestUrl } from "obsidian";
 import type { PagewiseApi } from "./toolbar/extensionApi";
 import { ApiAnnouncer } from "./toolbar/apiEvents";
 import { ToolbarRegistry, createApi } from "./toolbar/extensionRegistry";
 import { PaginationController } from "./pagination/controller";
 import { PropertiesSidebar } from "./properties/propertiesSidebar";
 import { normalizeSettings, type PagewiseSettings } from "./settings";
-import { PagewiseSettingTab, type SettingsHost } from "./settingsTab";
+import { PagewiseSettingTab, type FontSetting, type SettingsHost } from "./settingsTab";
+import { FontStore } from "./fonts/fontStore";
+import { NoteFonts, type FontState } from "./fonts/noteFonts";
+import { NoteInitials } from "./initials/noteInitials";
 import { MentionFooters, obsidianLinkIndex } from "./mentions/mentionFooters";
 import { HOVER_SOURCE } from "./mentions/mentionFooter";
 import { executeCommand, findCommand, hotkeyFor, listCommands, openSettingTab, type PaletteCommand } from "./obsidianInternals";
@@ -17,6 +20,8 @@ import { HomeCardsBackgrounds } from "./partners/homeCards";
 import { markdownViews } from "./workspace";
 import { DOM } from "./obsidianDom";
 
+const PLAIN_USER_AGENT = "Mozilla/5.0";
+
 export default class PagewisePlugin extends Plugin implements SettingsHost {
   settings!: PagewiseSettings;
   private controller!: PaginationController;
@@ -27,6 +32,17 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
   readonly api: PagewiseApi = createApi(this.registry, () => this.toolbar.refreshState());
   private readonly announcer = new ApiAnnouncer(this.app.workspace, this.api);
   private readonly homeCards = new HomeCardsBackgrounds(this.app.workspace, () => this.backgroundsChanged());
+  private readonly fontStore = new FontStore(
+    this.app.vault.adapter,
+    `${this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`}/fonts`,
+    async (url) => requestUrl({ url, headers: { "User-Agent": PLAIN_USER_AGENT }, throw: false }),
+    { encode: arrayBufferToBase64, decode: base64ToArrayBuffer }
+  );
+  private readonly fonts = new NoteFonts((family) => this.fontStore.load(family), () => this.fontsChanged());
+  private readonly fontsChanged = debounce(() => {
+    this.syncFonts();
+    this.controller.requestLayout();
+  }, 0, true);
   private readonly syncSettled = debounce(() => this.syncSettledNow(), 50, true);
   private readonly refreshMentions = debounce(() => this.mentionFooters.refresh(), 500, true);
   private readonly rebuildForExtensions = debounce(() => this.toolbar.rebuild(), 0, true);
@@ -37,7 +53,7 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
 
   async onload(): Promise<void> {
     this.settings = normalizeSettings(await this.loadData());
-    this.controller = new PaginationController(this.app, this.settings, new PropertiesCollapser());
+    this.controller = new PaginationController(this.app, this.settings, new PropertiesCollapser(), new NoteInitials());
     this.propertiesSidebar = new PropertiesSidebar(this.app);
     this.toolbar = new NoteToolbar(this.app, {
       toggleProperties: (view) => this.propertiesSidebar.toggle(view.file),
@@ -71,6 +87,7 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
     this.app.workspace.onLayoutReady(() => {
       this.controller.applySettings(this.settings);
       this.syncToolbar();
+      void this.loadFonts();
       this.announcer.ready();
     });
   }
@@ -82,6 +99,8 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
     this.refreshMentions.cancel();
     this.rebuildForExtensions.cancel();
     this.backgroundsChanged.cancel();
+    this.fontsChanged.cancel();
+    this.fonts.dispose();
     this.homeCards.dispose();
     this.controller.dispose();
     this.toolbar.dispose();
@@ -104,6 +123,33 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
     await this.saveData(this.settings);
     this.controller.applySettings(this.settings);
     this.syncToolbar();
+  }
+
+  fontState(family: string): FontState {
+    return this.fonts.state(family);
+  }
+
+  async chooseFont(setting: FontSetting, family: string): Promise<void> {
+    if (family !== "") {
+      const notice = new Notice(`Getting ${family} from Google Fonts…`, 0);
+      const result = await this.fontStore.download(family);
+      notice.hide();
+      if (result === "unknown") {
+        new Notice(`Google Fonts has no font named ${family}.`);
+        return;
+      }
+      if (result === "failed") {
+        new Notice(`Pagewise couldn't download ${family}. Check your connection, then try again.`);
+        return;
+      }
+    }
+    await this.updateSettings({ [setting]: family === "" ? undefined : family });
+    await this.loadFonts();
+    await this.fontStore.keepOnly([this.settings.titleFont ?? "", this.settings.headingFont ?? ""]);
+  }
+
+  private loadFonts(): Promise<void> {
+    return this.fonts.choose({ title: this.settings.titleFont ?? "", headings: this.settings.headingFont ?? "" });
   }
 
   private registerLayoutTriggers(): void {
@@ -134,7 +180,12 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
     this.registerEvent(workspace.on("css-change", () => this.controller.requestLayout()));
     this.registerEvent(this.announcer.listen());
     this.registerEvent(workspace.on("resize", () => this.syncSettled()));
-    this.registerEvent(this.app.vault.on("rename", () => this.syncSettled()));
+    this.registerEvent(
+      this.app.vault.on("rename", () => {
+        this.controller.requestLayout();
+        this.syncSettled();
+      })
+    );
     this.registerEvent(this.app.metadataCache.on("resolved", () => this.refreshMentions()));
     this.registerDomEvent(window, "resize", () => this.controller.requestLayout());
     this.registerEvent(workspace.on("window-open", (_, popout) => this.registerDomEvent(popout, "resize", () => this.controller.requestLayout())));
@@ -158,6 +209,7 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
 
   private syncToolbar(): void {
     this.syncBackground();
+    this.syncFonts();
     this.toolbar.configure({ hidden: new Set(this.settings.hiddenControls), commandButtons: this.settings.commandButtons });
     this.toolbar.sync((view) => this.settings.toolbarScope === "all" || this.controller.isPaginated(view));
     this.syncSettled();
@@ -168,6 +220,14 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
     markdownViews(this.app).forEach((view) => {
       showPattern(view.containerEl, this.controller.isPaginated(view) ? pattern : null, this.settings.matchHomeCards);
     });
+  }
+
+  private syncFonts(): void {
+    this.fonts.sync(
+      markdownViews(this.app)
+        .filter((view) => this.controller.isPaginated(view))
+        .map((view) => view.containerEl)
+    );
   }
 
   private syncSettledNow(): void {

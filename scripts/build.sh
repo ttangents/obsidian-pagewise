@@ -41,7 +41,7 @@ case "${1:-}" in
     run lint npm run --silent lint
     run no-comments node scripts/no-comments.mjs
     run styles-size check_size styles.css 153600
-    run bundle-size check_size main.js 307200
+    run bundle-size check_size main.js 409600
     run versions check_versions
     exit $failed ;;
   *) echo "usage: scripts/build.sh build|test|check" >&2; exit 2 ;;
