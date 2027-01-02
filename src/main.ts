@@ -25,6 +25,7 @@ const PLAIN_USER_AGENT = "Mozilla/5.0";
 
 export default class PagewisePlugin extends Plugin implements SettingsHost {
   settings!: PagewiseSettings;
+  private unloaded = false;
   private controller!: PaginationController;
   private toolbar!: NoteToolbar;
   private propertiesSidebar!: PropertiesSidebar;
@@ -49,7 +50,7 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
   private readonly fonts = new NoteFonts((family) => this.fontStore.load(family), () => this.fontsChanged());
   private readonly fontChooser = new FontChooser({
     current: () => [this.settings.titleFont ?? "", this.settings.headingFont ?? ""],
-    download: (family) => this.fontStore.download(family),
+    download: (family, cancelled) => this.fontStore.download(family, cancelled),
     remove: (family) => this.fontStore.remove(family),
     apply: async (setting, family) => {
       await this.updateSettings({ [setting]: family === "" ? undefined : family });
@@ -116,6 +117,7 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
   }
 
   onunload(): void {
+    this.unloaded = true;
     this.announcer.unload();
     this.registry.close();
     this.syncSettled.cancel();
@@ -145,6 +147,7 @@ export default class PagewisePlugin extends Plugin implements SettingsHost {
   async updateSettings(patch: Partial<PagewiseSettings>): Promise<void> {
     this.settings = normalizeSettings({ ...this.settings, ...patch });
     await this.saveData(this.settings);
+    if (this.unloaded) return;
     this.controller.applySettings(this.settings);
     this.syncToolbar();
   }

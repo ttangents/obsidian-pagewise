@@ -109,22 +109,33 @@ test("notes that share a file name show their paths", () => {
   assert.deepEqual([...names.values()], ["a/Same", "b/Same", "Other"]);
 });
 
-test("an excerpt never loads anything: pictures and HTML that could fetch are taken out, and their words stay", () => {
-  const url = "https://example.com/x.png";
+const WEB = "https://example.com/x.png";
+const JOINER = "\u2060";
+
+test("no HTML that could fetch something, and no picture, survives in an excerpt", () => {
   for (const source of [
-    `See <img src="${url}"> [[Target]]`, `See <img/src=${url}> [[Target]]`, `See <IMG alt="a > b" src='${url}'> [[Target]]`, `See <img alt="<" src="${url}"> [[Target]]`,
-    `See <span style="background: url(${url})">this</span> [[Target]]`, `See <iframe\nsrc="${url}"></iframe> [[Target]]`, `<div><img alt=it's src=${url}></div> [[Target]]`, `<style>@import url(${url})</style> [[Target]]`,
-    `<a:b style="background: url(${url})">x [[Target]]`,
+    `See <img src="${WEB}"> [[Target]]`, `See <img/src=${WEB}> [[Target]]`, `See <IMG alt="a > b" src='${WEB}'> [[Target]]`, `See <img alt="<" src="${WEB}"> [[Target]]`,
+    `See <span style="background: url(${WEB})">this</span> [[Target]]`, `See <iframe\nsrc="${WEB}"></iframe> [[Target]]`, `<div><img alt=it's src=${WEB}></div> [[Target]]`, `<style>@import url(${WEB})</style> [[Target]]`,
+    `<a:b style="background: url(${WEB})">x [[Target]]`, `<a<b style="background: url(${WEB})">x [[Target]]`, `<<img a>img src="${WEB}"> [[Target]]`, `<div>\`<img src="${WEB}">\`</div> [[Target]]`,
+    `!<span class="x">[cover](${WEB})</span> [[Target]]`, `!![cover](${WEB}) [[Target]]`, `![a [b]](${WEB}) [[Target]]`, `![cover][one] [[Target]]`,
   ]) {
     const cleaned = withoutEmbeds(source);
-    assert.doesNotMatch(cleaned, /<(?:style|[a-z][^\s/>]*[\s/])/i, source);
+    assert.doesNotMatch(cleaned, /<(?:style|script|[a-z][a-z0-9]*[^a-z0-9>])/i, source);
+    assert.doesNotMatch(cleaned, /!\[/, source);
     assert.ok(cleaned.includes("[[Target]]"), source);
   }
-  assert.equal(withoutEmbeds(`![a [b]](${url}) ![ref][one]`), `[a [b]](${url}) [ref][one]`);
-  assert.equal(withoutEmbeds('<span class="x">kept</span> words'), "kept</span> words");
 });
 
-test("plain HTML, web addresses and code in an excerpt are left as written", () => {
-  for (const text of ["<u>under</u> and H<sub>2</sub>O<br>", "line<br/>break<br />", "<https://example.com/a/b>", "if a < b and c > d", "`List<string>`"]) assert.equal(withoutEmbeds(text), text);
-  assert.equal(withoutEmbeds("`Map<string, number>`"), "`Map< string, number>`", "a space stops it being read as a tag, and the code stays readable");
+test("an excerpt keeps its words, plain HTML, web addresses and code", () => {
+  assert.equal(withoutEmbeds('<span class="x">kept</span> words!'), "kept</span> words!");
+  for (const text of ["<u>under</u> and H<sub>2</sub>O<br>", "line<br/>break<br />", "<https://example.com/a/b>", "if a < b and c > d", "`List<string>`", "Stop!! Now!"]) assert.equal(withoutEmbeds(text), text);
+  for (const code of ["`Map<string, number>`", '`<img src="x.png">`', "if a<b"]) assert.equal(withoutEmbeds(code).replaceAll(JOINER, ""), code, "only an invisible joiner is added");
+});
+
+test("a very long line is cleaned quickly", () => {
+  for (const unit of ["a <b ", "a<b", "<", "!", "`", '<a "', "<a:b"]) {
+    const started = performance.now();
+    withoutEmbeds(unit.repeat(200_000));
+    assert.ok(performance.now() - started < 1500, unit);
+  }
 });

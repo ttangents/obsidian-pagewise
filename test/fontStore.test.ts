@@ -10,12 +10,16 @@ const file = (arrayBuffer = TRUETYPE) => ({ status: 200, text: "", arrayBuffer }
 
 function setup(answer: (url: string) => FontResponse | Error) {
   const disk = new Map<string, string>();
+  const reads: string[] = [];
   const sizes = new Map<string, number>();
   const asked: string[] = [];
   const files: FontFiles = {
     exists: async (path) => disk.has(path) || [...disk.keys()].some((key) => key.startsWith(`${path}/`)),
     mkdir: async () => undefined,
-    read: async (path) => disk.get(path) ?? assert.fail(`no ${path}`),
+    read: async (path) => {
+      reads.push(path);
+      return disk.get(path) ?? assert.fail(`no ${path}`);
+    },
     write: async (path, text) => void disk.set(path, text),
     remove: async (path) => void disk.delete(path),
     size: async (path) => sizes.get(path) ?? disk.get(path)?.length ?? 0,
@@ -27,7 +31,7 @@ function setup(answer: (url: string) => FontResponse | Error) {
     return response;
   };
   const codec = { encode: (data: ArrayBuffer) => Buffer.from(data).toString("base64"), decode: (text: string) => Uint8Array.from(Buffer.from(text, "base64")).buffer };
-  return { store: new FontStore(files, "plugins/pagewise/fonts", request, codec), disk, asked, sizes };
+  return { store: new FontStore(files, "plugins/pagewise/fonts", request, codec), disk, asked, sizes, reads };
 }
 
 test("a font is fetched once, saved, and read back without the network", async () => {
@@ -106,9 +110,29 @@ test("removing a font deletes its own file and nothing else", async () => {
 });
 
 test("a saved file far larger than any font is not read", async () => {
-  const { store, disk, sizes } = setup((url) => (url === FILE ? file() : sheet()));
+  const { store, disk, sizes, reads } = setup((url) => (url === FILE ? file() : sheet()));
   await store.download("Cardo");
   const [path] = disk.keys();
   sizes.set(path, 50 * 1024 * 1024);
+  reads.length = 0;
   assert.equal(await store.load("Cardo"), null);
+  assert.deepEqual(reads, []);
+});
+
+test("a cancelled download asks for nothing more and saves nothing", async () => {
+  let cancelled = false;
+  const { store, disk, asked } = setup((url) => {
+    cancelled = true;
+    return url === FILE ? file() : sheet();
+  });
+  assert.equal(await store.download("Cardo", () => cancelled), "cancelled");
+  assert.equal(asked.length, 1);
+  assert.equal(disk.size, 0);
+});
+
+test("another spelling of a saved font is not taken for it", async () => {
+  const { store } = setup((url) => (url === FILE ? file() : url.includes("Crimson-Text") ? { ...sheet(), status: 400 } : sheet()));
+  await store.download("Crimson Text");
+  assert.equal(await store.download("Crimson-Text"), "unknown");
+  assert.ok(await store.load("Crimson Text"));
 });

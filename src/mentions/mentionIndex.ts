@@ -97,12 +97,16 @@ export function passageMarkdown(text: string, passage: Passage): string {
   return withoutEmbeds(markdown);
 }
 
-const HARMLESS_TAG = String.raw`(?!br\s*\/?>|[a-z][a-z0-9+.-]*:[^\s<>]*>)`;
-const TAG_WITH_ATTRIBUTES = new RegExp(String.raw`<${HARMLESS_TAG}[a-z][a-z0-9-]*[\s/](?:"[^"]*"|'[^']*'|[^"'>])*>`, "gi");
-const LEFTOVER_TAG = new RegExp(String.raw`<(?=style)|<(?=${HARMLESS_TAG}[a-z][^\s/>]*[\s/])`, "gi");
+const WORD_JOINER = "\u2060";
+const CODE_OR_TAG = /`[^`\n]*`|<[a-z][a-z0-9-]*[\s/][^<>]*>/gi;
+const LINE_BREAK = /^<br\s*\/?>$/i;
+const UNSAFE_TAG_START = /<(?=[a-z])(?!(?!style|script)(?:[a-z][a-z0-9]*>|br\s*\/?>|[a-z][a-z0-9+.-]*:[^\s<>]*>))/gi;
 
 export function withoutEmbeds(markdown: string): string {
-  return markdown.replace(/!\[/g, "[").replace(TAG_WITH_ATTRIBUTES, "").replace(LEFTOVER_TAG, "< ");
+  return markdown
+    .replace(CODE_OR_TAG, (found) => (found.startsWith("`") || LINE_BREAK.test(found) ? found : ""))
+    .replace(UNSAFE_TAG_START, `<${WORD_JOINER}`)
+    .replace(/!+\[?/g, (found) => (found.endsWith("[") ? "[" : found));
 }
 
 export function displayNames(paths: readonly string[]): Map<string, string> {

@@ -80,7 +80,7 @@ Every one of these is optional, and Pagewise does its whole job on its own.
 
 ## Your privacy
 
-Pagewise collects no data and needs no account. It connects to the internet for one thing only: when you choose a Google font in its settings, it downloads that font from Google (`fonts.googleapis.com` and `fonts.gstatic.com`). Google then sees your IP address and the name of the font, and nothing about your notes. If you never choose a font, Pagewise never connects.
+Pagewise collects no data and needs no account. It connects to the internet for one thing only: when you choose a Google font in its settings, it downloads that font from Google (`fonts.googleapis.com` and `fonts.gstatic.com`). Google then sees your IP address and the name of the font, and nothing about your notes. If you never choose a font, Pagewise never connects. Web pictures in your own notes are loaded by Obsidian, as always, and Pagewise leaves them out of its linked mentions.
 
 It changes a note only when you use a formatting or table button, and then it writes ordinary Markdown.
 

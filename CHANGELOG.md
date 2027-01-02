@@ -17,7 +17,7 @@ Drawn initials, and any Google font for your titles and headings.
 
 ### Fixed
 
-- Linked mentions no longer load web pictures or other online content that a passage includes as HTML. Pagewise already turned Markdown pictures into plain links, and now treats HTML the same way, so showing a passage never contacts another site.
+- Linked mentions no longer load web pictures and other online content that a passage includes as HTML. Pagewise already turned Markdown pictures into plain links.
 
 ## 0.42.0
 

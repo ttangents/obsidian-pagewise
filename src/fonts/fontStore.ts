@@ -25,7 +25,11 @@ export interface FontCodec {
   decode(text: string): ArrayBuffer;
 }
 
-export type DownloadResult = "saved" | "unknown" | "failed";
+export type DownloadResult = "saved" | "unknown" | "failed" | "cancelled";
+
+export function fontFileName(family: string): string {
+  return `${family.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-")}.json`;
+}
 
 const BOLD = 700;
 const MAX_TOTAL_BYTES = 30 * 1024 * 1024;
@@ -45,18 +49,21 @@ export class FontStore {
       const path = this.pathOf(family);
       if (!isFamilyName(family) || !(await this.files.exists(path))) return null;
       if ((await this.files.size(path)) > MAX_SAVED_BYTES) return null;
-      return this.parse(await this.files.read(path));
+      return this.parse(family, await this.files.read(path));
     } catch {
       return null;
     }
   }
 
-  async download(family: string): Promise<DownloadResult> {
+  async download(family: string, cancelled: () => boolean = () => false): Promise<DownloadResult> {
     if (!isFamilyName(family)) return "unknown";
     if (await this.load(family)) return "saved";
+    if (cancelled()) return "cancelled";
     try {
       const bold = await this.request(stylesheetUrl(family, BOLD));
+      if (cancelled()) return "cancelled";
       const sheet = bold.status === 400 ? await this.request(stylesheetUrl(family, null)) : bold;
+      if (cancelled()) return "cancelled";
       if (sheet.status === 400 || sheet.status === 404) return "unknown";
       const remote = sheet.status === 200 ? facesIn(sheet.text) : [];
       if (remote.length === 0) return "failed";
@@ -64,6 +71,7 @@ export class FontStore {
       let total = 0;
       for (const { url, range } of remote) {
         const { status, arrayBuffer } = await this.request(url);
+        if (cancelled()) return "cancelled";
         total += arrayBuffer.byteLength;
         if (status !== 200 || !isFont(arrayBuffer) || total > MAX_TOTAL_BYTES) return "failed";
         faces.push({ range, data: arrayBuffer });
@@ -86,9 +94,9 @@ export class FontStore {
     await this.files.write(this.pathOf(family), text);
   }
 
-  private parse(text: string): SavedFace[] | null {
-    const { faces } = JSON.parse(text) as { faces?: unknown };
-    if (!Array.isArray(faces) || faces.length === 0) return null;
+  private parse(family: string, text: string): SavedFace[] | null {
+    const { family: saved, faces } = JSON.parse(text) as { family?: unknown; faces?: unknown };
+    if (saved !== family || !Array.isArray(faces) || faces.length === 0) return null;
     const parsed = faces.map((face: { range?: unknown; data?: unknown }) => ({
       range: typeof face.range === "string" ? face.range : null,
       data: this.codec.decode(typeof face.data === "string" ? face.data : ""),
@@ -97,7 +105,7 @@ export class FontStore {
   }
 
   private pathOf(family: string): string {
-    return `${this.folder}/${family.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-")}.json`;
+    return `${this.folder}/${fontFileName(family)}`;
   }
 }
 
