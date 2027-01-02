@@ -12,6 +12,8 @@
   "author": "ttangents",
   "license": "MIT",
   "devDependencies": {
+    "@codemirror/state": "6.5.0",
+    "@codemirror/view": "6.38.6",
     "@eslint/js": "9.39.5",
     "@eslint/json": "0.14.0",
     "@types/node": "22.20.5",
